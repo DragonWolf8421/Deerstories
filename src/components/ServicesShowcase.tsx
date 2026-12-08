@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { ArrowUpRight, Check } from 'lucide-react';
-import { SERVICES, type ServiceCategoryId } from '../data/studioData';
+import type { ServiceCategoryId, ServiceOffering } from '../data/studioData';
 import { MediaFrame } from './MediaFrame';
 
 interface ServicesShowcaseProps {
+  services: ServiceOffering[];
   onSelectServiceForBooking: (serviceId: ServiceCategoryId) => void;
 }
 
-export function ServicesShowcase({ onSelectServiceForBooking }: ServicesShowcaseProps) {
+export function ServicesShowcase({ services, onSelectServiceForBooking }: ServicesShowcaseProps) {
   const [activeId, setActiveId] = useState<ServiceCategoryId>('weddings');
-  const activeService = SERVICES.find((s) => s.id === activeId) ?? SERVICES[0];
+  const activeService = services.find((s) => s.id === activeId) ?? services[0];
 
   return (
     <section id="services" className="py-20 md:py-28">
@@ -38,7 +39,7 @@ export function ServicesShowcase({ onSelectServiceForBooking }: ServicesShowcase
             aria-label="Photography services"
             className="lg:col-span-5 flex flex-col divide-y divide-white/[0.08] border-y border-white/[0.08]"
           >
-            {SERVICES.map((service) => {
+            {services.map((service) => {
               const isSelected = service.id === activeId;
               return (
                 <button
@@ -161,7 +162,7 @@ export function ServicesShowcase({ onSelectServiceForBooking }: ServicesShowcase
 
         {/* All 6 Services At-A-Glance Visual Strip */}
         <div className="mt-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {SERVICES.map((service) => {
+          {services.map((service) => {
             const isSelected = service.id === activeId;
             return (
               <button

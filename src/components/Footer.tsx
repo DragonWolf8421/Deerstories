@@ -1,6 +1,10 @@
 import { BRAND } from '../data/studioData';
 
-export function Footer() {
+interface FooterProps {
+  onOpenAdmin: () => void;
+}
+
+export function Footer({ onOpenAdmin }: FooterProps) {
   return (
     <footer className="border-t border-white/[0.08] bg-[#070709] py-14">
       <div className="max-w-[1360px] mx-auto px-5 sm:px-8">
@@ -92,7 +96,19 @@ export function Footer() {
 
         <div className="pt-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#76746E]">
           <p>© {new Date().getFullYear()} {BRAND.name}. All rights reserved.</p>
-          <p>Kerala, India · Available Worldwide</p>
+          <div className="flex items-center gap-4">
+            <span>Kerala, India · Available Worldwide</span>
+            <span aria-hidden="true" className="text-white/20">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="text-[#9C9A93] hover:text-[#D8B26E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E] rounded-sm"
+            >
+              Studio Admin
+            </button>
+          </div>
         </div>
       </div>
     </footer>

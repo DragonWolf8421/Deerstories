@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
-import {
-  GALLERY_ITEMS,
-  type GalleryItem,
-  type ServiceCategoryId,
-} from '../data/studioData';
+import type { GalleryItem, ServiceCategoryId } from '../data/studioData';
 import { MediaFrame } from './MediaFrame';
 
 interface PortfolioGalleryProps {
+  items: GalleryItem[];
   onInquireStyle: (category: ServiceCategoryId) => void;
 }
 
@@ -23,14 +20,12 @@ const FILTER_TABS: { id: FilterOption; label: string }[] = [
   { id: 'editorial', label: 'Editorial' },
 ];
 
-export function PortfolioGallery({ onInquireStyle }: PortfolioGalleryProps) {
+export function PortfolioGallery({ items, onInquireStyle }: PortfolioGalleryProps) {
   const [activeFilter, setActiveFilter] = useState<FilterOption>('all');
   const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
 
   const visibleItems =
-    activeFilter === 'all'
-      ? GALLERY_ITEMS
-      : GALLERY_ITEMS.filter((item) => item.category === activeFilter);
+    activeFilter === 'all' ? items : items.filter((item) => item.category === activeFilter);
 
   const currentIndex = lightboxItem
     ? visibleItems.findIndex((item) => item.id === lightboxItem.id)

@@ -1,8 +1,10 @@
 import { ArrowRight, ArrowDownRight } from 'lucide-react';
 import { BRAND, HERO_METRICS } from '../data/studioData';
+import type { HeroMediaConfig } from '../lib/studioStore';
 import { MediaFrame } from './MediaFrame';
 
 interface HeroSectionProps {
+  heroMedia: HeroMediaConfig;
   onReserveDate: () => void;
   onExploreServices: () => void;
 }
@@ -17,7 +19,11 @@ const MARQUEE_ITEMS = [
   'Candid · Traditional · Cinematic',
 ];
 
-export function HeroSection({ onReserveDate, onExploreServices }: HeroSectionProps) {
+export function HeroSection({
+  heroMedia,
+  onReserveDate,
+  onExploreServices,
+}: HeroSectionProps) {
   return (
     <section id="top" className="relative pt-10 md:pt-14 pb-0">
       <div className="max-w-[1360px] mx-auto px-5 sm:px-8">
@@ -107,19 +113,19 @@ export function HeroSection({ onReserveDate, onExploreServices }: HeroSectionPro
           <div className="lg:col-span-6 flex">
             <div className="relative w-full rounded-2xl overflow-hidden border border-white/[0.09] min-h-[380px] sm:min-h-[480px] lg:min-h-[580px] lg:h-full group">
               <MediaFrame
-                src="/src/assets/images/kerala_wedding_hero_1796748334011.jpg"
-                alt="Kerala bride in ivory gold kasavu saree and groom laughing beneath carved teakwood courtyard arches"
+                src={heroMedia.image}
+                alt={heroMedia.imageAlt}
                 fallbackTitle="Kerala Heritage Wedding"
                 loading="eager"
-                objectPosition="center 25%"
+                objectPosition={heroMedia.objectPosition}
                 className="w-full h-full"
                 imgClassName="group-hover:scale-[1.02]"
               />
               {/* Measured Contrast Scrim for Subtle Editorial Caption */}
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-6 sm:p-7">
-                <p className="text-xs text-[#D8B26E] font-medium">Featured Story · Fort Kochi</p>
+                <p className="text-xs text-[#D8B26E] font-medium">{heroMedia.featuredLabel}</p>
                 <p className="font-serif text-xl sm:text-2xl text-[#F5F4F0] mt-1">
-                  Devika &amp; Arjun — Heritage Courtyard Muhurtham
+                  {heroMedia.featuredTitle}
                 </p>
               </div>
             </div>
