@@ -10,17 +10,34 @@ function cleanEnvValue(raw: unknown): string {
   return raw.trim().replace(/^["']+|["']+$/g, '').trim();
 }
 
-function isValidHttpUrl(value: string): boolean {
-  if (!value) return false;
+function normalizeSupabaseUrl(raw: unknown): string {
+  const cleaned = cleanEnvValue(raw);
+  if (!cleaned) return '';
   try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return '';
+    }
+    // If user copied the Supabase Dashboard URL (https://supabase.com/dashboard/project/<ref>/...)
+    const dashboardMatch = parsed.pathname.match(/^\/dashboard\/project\/([a-z0-9-]+)/i);
+    if (
+      (parsed.hostname === 'supabase.com' || parsed.hostname === 'app.supabase.com') &&
+      dashboardMatch?.[1]
+    ) {
+      return `https://${dashboardMatch[1]}.supabase.co`;
+    }
+    // Strip any accidental /rest/v1, /auth/v1, or trailing path from *.supabase.co
+    if (parsed.hostname.endsWith('.supabase.co')) {
+      return `${parsed.protocol}//${parsed.hostname}`;
+    }
+    return `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/+$/, '')}`;
   } catch {
-    return false;
+    return '';
   }
 }
 
-const SUPABASE_URL = cleanEnvValue(import.meta.env.VITE_SUPABASE_URL);
+const RAW_SUPABASE_URL = cleanEnvValue(import.meta.env.VITE_SUPABASE_URL);
+const SUPABASE_URL = normalizeSupabaseUrl(RAW_SUPABASE_URL);
 const SUPABASE_ANON_KEY = cleanEnvValue(import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 export const ADMIN_EMAIL = (
@@ -28,13 +45,11 @@ export const ADMIN_EMAIL = (
 ).toLowerCase();
 
 export const supabaseConfigError: string | null =
-  SUPABASE_URL && !isValidHttpUrl(SUPABASE_URL)
-    ? 'VITE_SUPABASE_URL must be a full https://...supabase.co URL (check that URL and ANON KEY were not swapped).'
+  RAW_SUPABASE_URL && !SUPABASE_URL
+    ? 'VITE_SUPABASE_URL must be your Project URL (https://<project-id>.supabase.co) from Supabase → Project Settings → Data API.'
     : null;
 
-export const isSupabaseConfigured = Boolean(
-  isValidHttpUrl(SUPABASE_URL) && SUPABASE_ANON_KEY
-);
+export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 let clientInstance: SupabaseClient | null = null;
 if (isSupabaseConfigured) {
