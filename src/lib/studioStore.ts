@@ -25,7 +25,7 @@ export const DEFAULT_STUDIO_CONTENT: StudioContent = {
     image: '/src/assets/images/kerala_wedding_hero_1796748334011.jpg',
     imageAlt:
       'Kerala bride in ivory gold kasavu saree and groom laughing beneath carved teakwood courtyard arches',
-    objectPosition: 'center 65%',
+    objectPosition: '50% 62%',
     featuredLabel: 'Featured Story · Fort Kochi',
     featuredTitle: 'Devika & Arjun — Heritage Courtyard Muhurtham',
   },

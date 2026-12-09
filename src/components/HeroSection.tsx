@@ -52,14 +52,13 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
   }, [startTyping]);
 
   const typedText = HERO_HEADLINE.slice(0, typedCount);
-  const isFinishedTyping = typedCount >= HERO_HEADLINE.length;
 
   return (
     <section id="top" className="relative w-full">
       {/* Full-Bleed Cinematic Photography Stage (75vh mobile so CTA stays above the fold, 90vh desktop) */}
-      <div className="relative w-full h-[75vh] min-h-[460px] sm:h-[90vh] sm:min-h-[540px] max-h-[980px] overflow-hidden bg-[#070709] flex flex-col justify-end">
-        {/* Moving Ken Burns Photograph */}
-        <div className="absolute inset-0">
+      <div className="relative w-full h-[75vh] min-h-[460px] sm:h-[90vh] sm:min-h-[540px] max-h-[980px] overflow-hidden bg-[#070709] flex flex-col justify-between">
+        {/* Moving Ken Burns Photograph with Tighter Mobile Zoom & 50% 62% Focal Point */}
+        <div className="absolute inset-0 scale-[1.15] md:scale-100 origin-[50%_62%]">
           <MediaFrame
             src={heroMedia.image}
             alt={heroMedia.imageAlt}
@@ -68,22 +67,33 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
             objectPosition={
               heroMedia.objectPosition &&
               heroMedia.objectPosition !== 'center 25%' &&
-              heroMedia.objectPosition !== 'center 20%'
+              heroMedia.objectPosition !== 'center 20%' &&
+              heroMedia.objectPosition !== 'center 65%'
                 ? heroMedia.objectPosition
-                : 'center 65%'
+                : '50% 62%'
             }
             className="w-full h-full"
-            imgClassName="animate-hero-ken-burns"
+            imgClassName="animate-hero-ken-burns object-[50%_62%]"
           />
         </div>
 
-        {/* Smooth Multi-Stop Bottom Scrim Melting Seamlessly into #070709 */}
+        {/* Smooth Multi-Stop Vertical Scrim (Top Vignette for Eyebrow + Seamless Melt into #070709 Below) */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(to_top,#070709_0%,rgba(7,7,9,0.78)_18%,rgba(7,7,9,0.34)_40%,rgba(7,7,9,0.08)_68%,rgba(7,7,9,0.22)_100%)]"
+          className="absolute inset-0 bg-[linear-gradient(to_top,#070709_0%,rgba(7,7,9,0.78)_18%,rgba(7,7,9,0.30)_40%,rgba(7,7,9,0.06)_64%,rgba(7,7,9,0.22)_84%,rgba(7,7,9,0.52)_100%)]"
         />
 
-        {/* Quiet Bottom Overlay: 4-Word Headline, Understated Vision Note & Single Subtle CTA */}
+        {/* Subtle Top-Left Eyebrow for Intentional Top-to-Bottom Balance */}
+        <div className="relative z-10 w-full px-5 sm:px-10 lg:px-14 pt-5 sm:pt-8 flex items-center justify-between gap-4">
+          <p className="text-[11px] sm:text-xs font-medium tracking-[0.14em] text-[#D8B26E] drop-shadow-[0_1px_10px_rgba(0,0,0,0.65)]">
+            Capturing happiness in frames
+          </p>
+          <p className="hidden sm:block text-xs text-[#E5E3DC]/75 tracking-wide">
+            {BRAND.location}
+          </p>
+        </div>
+
+        {/* Quiet Bottom Overlay: 4-Word Headline, Concise Note & Single Subtle CTA */}
         <div className="relative z-10 w-full px-5 sm:px-10 lg:px-14 pb-6 sm:pb-14 lg:pb-16">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6">
             <div className="space-y-1.5 sm:space-y-2.5 max-w-2xl">
@@ -92,20 +102,10 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
                 className="font-serif font-normal text-[#F5F4F0] text-[clamp(2.25rem,5.8vw,5.25rem)] leading-[1.06] tracking-[-0.02em] drop-shadow-[0_2px_24px_rgba(0,0,0,0.45)] min-h-[1.12em]"
               >
                 <span aria-hidden="true">{typedText}</span>
-                <span
-                  aria-hidden="true"
-                  className={`inline-block align-baseline ml-1 w-[2px] h-[0.78em] bg-[#D8B26E] translate-y-[0.06em] ${
-                    isFinishedTyping ? 'animate-caret-blink' : ''
-                  }`}
-                />
               </h1>
 
-              <p className="text-xs sm:text-sm leading-relaxed text-[#D5D2CA] max-w-[54ch]">
-                <span className="text-[#D8B26E] font-medium">Capturing happiness in frames</span>
-                <span aria-hidden="true" className="mx-2 text-white/30">
-                  ·
-                </span>
-                <span>preserving genuine milestones and quiet emotions as they unfold.</span>
+              <p className="text-xs sm:text-sm leading-relaxed text-[#D5D2CA]/90 max-w-[46ch]">
+                Preserving genuine milestones and quiet emotions as they unfold.
               </p>
             </div>
 
