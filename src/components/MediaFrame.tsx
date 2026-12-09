@@ -17,7 +17,7 @@ export function MediaFrame({
   fallbackTitle,
   className = '',
   imgClassName = '',
-  objectPosition = 'center center',
+  objectPosition,
   loading = 'lazy',
 }: MediaFrameProps) {
   const [hasError, setHasError] = useState(false);
@@ -44,7 +44,7 @@ export function MediaFrame({
         loading={loading}
         referrerPolicy="no-referrer"
         onError={() => setHasError(true)}
-        style={{ objectPosition }}
+        style={objectPosition ? { objectPosition } : undefined}
         className={`w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${imgClassName}`}
       />
     </div>

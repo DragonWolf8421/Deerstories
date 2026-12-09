@@ -57,8 +57,8 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
     <section id="top" className="relative w-full">
       {/* Full-Bleed Cinematic Photography Stage (75vh mobile so CTA stays above the fold, 90vh desktop) */}
       <div className="relative w-full h-[75vh] min-h-[460px] sm:h-[90vh] sm:min-h-[540px] max-h-[980px] overflow-hidden bg-[#070709] flex flex-col justify-between">
-        {/* Moving Ken Burns Photograph with Tighter Mobile Zoom & 50% 62% Focal Point */}
-        <div className="absolute inset-0 scale-[1.15] md:scale-100 origin-[50%_62%]">
+        {/* Moving Ken Burns Photograph: Tighter Mobile Crop (max-md:) & Full Face-Safe Desktop Crop (md:) */}
+        <div className="absolute inset-0 max-md:scale-[1.15] max-md:origin-[50%_62%] md:scale-100 md:origin-center">
           <MediaFrame
             src={heroMedia.image}
             alt={heroMedia.imageAlt}
@@ -66,14 +66,18 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
             loading="eager"
             objectPosition={
               heroMedia.objectPosition &&
-              heroMedia.objectPosition !== 'center 25%' &&
-              heroMedia.objectPosition !== 'center 20%' &&
-              heroMedia.objectPosition !== 'center 65%'
+              ![
+                'center 25%',
+                'center 20%',
+                'center 65%',
+                '50% 62%',
+                '50% 25%',
+              ].includes(heroMedia.objectPosition)
                 ? heroMedia.objectPosition
-                : '50% 62%'
+                : undefined
             }
             className="w-full h-full"
-            imgClassName="animate-hero-ken-burns object-[50%_62%]"
+            imgClassName="animate-hero-ken-burns max-md:object-[50%_62%] md:object-[50%_25%]"
           />
         </div>
 
