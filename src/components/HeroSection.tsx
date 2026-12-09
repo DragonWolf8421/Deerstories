@@ -52,6 +52,7 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
   }, [startTyping]);
 
   const typedText = HERO_HEADLINE.slice(0, typedCount);
+  const showStoryNote = typedCount >= Math.floor(HERO_HEADLINE.length * 0.75);
 
   return (
     <section id="top" className="relative w-full">
@@ -84,7 +85,7 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
         {/* Smooth Multi-Stop Vertical Scrim (Top Vignette for Eyebrow + Seamless Melt into #070709 Below) */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(to_top,#070709_0%,rgba(7,7,9,0.78)_18%,rgba(7,7,9,0.30)_40%,rgba(7,7,9,0.06)_64%,rgba(7,7,9,0.22)_84%,rgba(7,7,9,0.52)_100%)]"
+          className="absolute inset-0 bg-[linear-gradient(to_top,#070709_0%,rgba(7,7,9,0.84)_22%,rgba(7,7,9,0.40)_44%,rgba(7,7,9,0.08)_66%,rgba(7,7,9,0.22)_84%,rgba(7,7,9,0.52)_100%)]"
         />
 
         {/* Subtle Top-Left Eyebrow for Intentional Top-to-Bottom Balance */}
@@ -108,8 +109,14 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
                 <span aria-hidden="true">{typedText}</span>
               </h1>
 
-              <p className="text-xs sm:text-sm leading-relaxed text-[#D5D2CA]/90 max-w-[46ch]">
-                Preserving genuine milestones and quiet emotions as they unfold.
+              <p
+                className={`text-xs sm:text-sm leading-relaxed text-[#E5E3DC]/90 max-w-[60ch] transition-opacity duration-[1200ms] ease-out ${
+                  showStoryNote ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                Based in Kerala, Deer Stories is a team of photographers and visual artists who
+                love turning everyday joy and big life moments into lasting frames. From weddings
+                and family gatherings to quiet portraits, etch your happy story with us.
               </p>
             </div>
 
