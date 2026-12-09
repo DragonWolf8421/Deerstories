@@ -27,6 +27,7 @@ import {
   ADMIN_EMAIL,
   isSupabaseConfigured,
   supabase,
+  supabaseConfigError,
   uploadStudioImage,
 } from '../lib/supabase';
 
@@ -603,6 +604,11 @@ export function AdminStudioModal({
                 you in with your password + Authenticator App 6-digit code and sync all photo
                 uploads in real time across every phone and visitor.
               </p>
+              {supabaseConfigError && (
+                <p className="mt-3 p-3 rounded-lg bg-[#281515] border border-[#F4A6A6]/30 text-xs text-[#F4A6A6]">
+                  {supabaseConfigError}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

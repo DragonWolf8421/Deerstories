@@ -5,25 +5,53 @@ import {
   type StudioContent,
 } from './studioStore';
 
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
-const SUPABASE_ANON_KEY =
-  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
+function cleanEnvValue(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/^["']+|["']+$/g, '').trim();
+}
+
+function isValidHttpUrl(value: string): boolean {
+  if (!value) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+const SUPABASE_URL = cleanEnvValue(import.meta.env.VITE_SUPABASE_URL);
+const SUPABASE_ANON_KEY = cleanEnvValue(import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 export const ADMIN_EMAIL = (
-  (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim() || 'HARIKRISHNAN7M@gmail.com'
+  cleanEnvValue(import.meta.env.VITE_ADMIN_EMAIL) || 'HARIKRISHNAN7M@gmail.com'
 ).toLowerCase();
 
-export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+export const supabaseConfigError: string | null =
+  SUPABASE_URL && !isValidHttpUrl(SUPABASE_URL)
+    ? 'VITE_SUPABASE_URL must be a full https://...supabase.co URL (check that URL and ANON KEY were not swapped).'
+    : null;
 
-export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+export const isSupabaseConfigured = Boolean(
+  isValidHttpUrl(SUPABASE_URL) && SUPABASE_ANON_KEY
+);
+
+let clientInstance: SupabaseClient | null = null;
+if (isSupabaseConfigured) {
+  try {
+    clientInstance = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false,
       },
-    })
-  : null;
+    });
+  } catch {
+    clientInstance = null;
+  }
+}
+
+export const supabase: SupabaseClient | null = clientInstance;
 
 const CONTENT_TABLE = 'studio_content';
 const CONTENT_ROW_ID = 'main';
