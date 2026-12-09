@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { BRAND } from '../data/studioData';
 
@@ -12,11 +12,13 @@ const CURTAIN_EASE: [number, number, number, number] = [0.76, 0, 0.24, 1];
 export function IntroLoader({ onComplete }: IntroLoaderProps) {
   const prefersReducedMotion = useReducedMotion();
   const [visible, setVisible] = useState(!prefersReducedMotion);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
     if (prefersReducedMotion) {
       setVisible(false);
-      onComplete?.();
+      onCompleteRef.current?.();
       return;
     }
 
@@ -26,19 +28,19 @@ export function IntroLoader({ onComplete }: IntroLoaderProps) {
     const timer = window.setTimeout(() => {
       setVisible(false);
       document.body.style.overflow = prevOverflow;
-      onComplete?.();
+      onCompleteRef.current?.();
     }, 1750);
 
     return () => {
       window.clearTimeout(timer);
       document.body.style.overflow = prevOverflow;
     };
-  }, [prefersReducedMotion, onComplete]);
+  }, [prefersReducedMotion]);
 
   const dismissNow = () => {
     setVisible(false);
     document.body.style.overflow = '';
-    onComplete?.();
+    onCompleteRef.current?.();
   };
 
   return (

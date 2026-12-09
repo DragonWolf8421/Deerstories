@@ -24,6 +24,7 @@ export default function App() {
   const [studioContent, setStudioContent] = useState<StudioContent>(DEFAULT_STUDIO_CONTENT);
   const [hasLocalChanges, setHasLocalChanges] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -92,12 +93,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#070709] text-[#F5F4F0] flex flex-col">
-      <IntroLoader />
+      <IntroLoader onComplete={() => setIntroDone(true)} />
       <Navbar onBookClick={() => scrollToSection('booking')} />
 
       <main className="flex-1">
         <HeroSection
           heroMedia={studioContent.hero}
+          startTyping={introDone}
           onReserveDate={() => scrollToSection('booking')}
           onExploreServices={() => scrollToSection('services')}
         />
