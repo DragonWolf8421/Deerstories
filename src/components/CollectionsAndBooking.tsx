@@ -90,21 +90,15 @@ export function CollectionsAndBooking({
       )}`;
 
   return (
-    <section id="collections" className="py-20 md:py-28 border-t border-white/[0.08] bg-[#0A0A0D]">
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8">
+    <section id="collections" className="py-16 md:py-22 border-t border-white/[0.08] bg-[#0A0A0D]">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
         {/* Coverage Collections Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <p className="text-xs sm:text-[13px] text-[#D8B26E] font-medium mb-3">
-              Curated Collections · Transparent Planning
-            </p>
-            <h2 className="font-serif font-normal text-3xl sm:text-4xl lg:text-[44px] leading-[1.12] text-[#F5F4F0]">
-              Tailored coverage for intimate milestones and grand celebrations.
-            </h2>
-          </div>
-          <p className="text-[15px] leading-[1.65] text-[#9C9A93] max-w-md">
-            Every Kerala celebration has its own cadence. Choose a starting framework below and we
-            will customize crew size, film edits, and heirloom albums around your schedule.
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <h2 className="font-serif font-normal text-3xl sm:text-4xl leading-[1.1] text-[#F5F4F0]">
+            Collections
+          </h2>
+          <p className="text-xs sm:text-[13px] text-[#9C9A93]">
+            Custom-tailored for intimate milestones &amp; multi-day weddings
           </p>
         </div>
 
@@ -169,16 +163,10 @@ export function CollectionsAndBooking({
         >
           {/* Left Direct Studio Contact Info */}
           <div className="lg:col-span-5">
-            <p className="text-xs sm:text-[13px] text-[#D8B26E] font-medium mb-3">
-              Reserve Your Date · Kerala &amp; Destination Bookings
-            </p>
+            <p className="text-xs text-[#D8B26E] font-medium mb-2">Reserve Your Date</p>
             <h2 className="font-serif font-normal text-3xl sm:text-4xl leading-[1.14] text-[#F5F4F0]">
-              Tell us about your upcoming story.
+              Tell us about your story.
             </h2>
-            <p className="mt-4 text-[15px] leading-[1.7] text-[#B8B5AD] max-w-[46ch]">
-              We accept a limited number of celebrations each month so every family receives our
-              undivided creative focus. Share your dates for a bespoke quote within 24 hours.
-            </p>
 
             {/* Direct Call & WhatsApp Contacts */}
             <div className="mt-8 space-y-5 pt-6 border-t border-white/[0.08]">

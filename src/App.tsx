@@ -91,17 +91,16 @@ export default function App() {
           heroMedia={studioContent.hero}
           startTyping={introDone}
           onReserveDate={() => scrollToSection('booking')}
-          onExploreServices={() => scrollToSection('services')}
-        />
-
-        <ServicesShowcase
-          services={studioContent.services}
-          onSelectServiceForBooking={handleSelectServiceForBooking}
         />
 
         <PortfolioGallery
           items={studioContent.gallery}
           onInquireStyle={handleSelectServiceForBooking}
+        />
+
+        <ServicesShowcase
+          services={studioContent.services}
+          onSelectServiceForBooking={handleSelectServiceForBooking}
         />
 
         <CraftAndProof />

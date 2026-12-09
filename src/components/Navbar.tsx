@@ -7,8 +7,8 @@ interface NavbarProps {
 }
 
 const NAV_LINKS = [
-  { label: 'Services', href: '#services' },
   { label: 'Gallery', href: '#gallery' },
+  { label: 'Services', href: '#services' },
   { label: 'Craft', href: '#craft' },
   { label: 'Collections', href: '#collections' },
 ];
@@ -22,8 +22,8 @@ export function Navbar({ onBookClick }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#070709]/85 backdrop-blur-md border-b border-white/[0.08]">
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 h-[72px] md:h-[82px] flex items-center justify-between gap-8">
+    <header className="sticky top-0 z-40 bg-[#070709]/80 backdrop-blur-md border-b border-white/[0.08]">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 h-[72px] md:h-[82px] flex items-center justify-between gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"

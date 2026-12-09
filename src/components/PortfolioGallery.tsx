@@ -67,57 +67,98 @@ export function PortfolioGallery({ items, onInquireStyle }: PortfolioGalleryProp
   };
 
   return (
-    <section id="gallery" className="py-20 md:py-28 border-t border-white/[0.08] bg-[#0A0A0D]">
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8">
-        {/* Section Header + Interactive Segmented Filter Control */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-xl">
-            <p className="text-xs sm:text-[13px] text-[#D8B26E] font-medium mb-3">
-              Selected Works · Curated Portfolio
-            </p>
-            <h2 className="font-serif font-normal text-3xl sm:text-4xl lg:text-[44px] leading-[1.12] text-[#F5F4F0]">
-              Frames that outlive trends.
-            </h2>
-          </div>
+    <section id="gallery" className="pt-14 md:pt-20 pb-8 md:pb-12 bg-[#070709]">
+      {/* Minimal Header + Interactive Category Filter */}
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 mb-6 sm:mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <h2 className="font-serif font-normal text-3xl sm:text-4xl leading-[1.1] text-[#F5F4F0]">
+          Selected Works
+        </h2>
 
-          <div
-            role="group"
-            aria-label="Filter gallery by event category"
-            className="flex flex-wrap items-center gap-1 p-1 bg-[#121216] border border-white/[0.08] rounded-xl"
-          >
-            {FILTER_TABS.map((tab) => {
-              const isActive = activeFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveFilter(tab.id)}
-                  aria-pressed={isActive}
-                  className={`min-h-[38px] px-3.5 py-1.5 text-xs sm:text-[13px] font-medium rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E] ${
-                    isActive
-                      ? 'bg-[#D8B26E] text-[#070709]'
-                      : 'text-[#B8B5AD] hover:text-[#F5F4F0] hover:bg-white/[0.04]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+        <div
+          role="group"
+          aria-label="Filter gallery by event category"
+          className="flex flex-wrap items-center gap-1"
+        >
+          {FILTER_TABS.map((tab) => {
+            const isActive = activeFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveFilter(tab.id)}
+                aria-pressed={isActive}
+                className={`min-h-[38px] px-3 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E] ${
+                  isActive
+                    ? 'bg-[#D8B26E] text-[#070709]'
+                    : 'text-[#9C9A93] hover:text-[#F5F4F0] hover:bg-white/[0.04]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
+      </div>
 
-        {/* Asymmetric Media-First Bento Gallery */}
-        <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {visibleItems.map((item) => {
-            const tileSpan = activeFilter === 'all' ? item.spanClass : 'lg:col-span-6';
-            const tileAspect = activeFilter === 'all' ? item.aspectClass : 'aspect-[4/3]';
+      {/* Edge-to-Edge Asymmetric Photography Grid (Hover-Only Titles) */}
+      <div className="w-full px-1.5 sm:px-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-1.5 sm:gap-2">
+          {visibleItems.map((item, index) => {
+            const total = visibleItems.length;
+            let tileClass = 'sm:col-span-1 lg:col-span-6 aspect-[4/3] lg:aspect-auto lg:h-[60vh] lg:min-h-[440px] lg:max-h-[680px]';
+
+            if (activeFilter !== 'all') {
+              if (total === 1) {
+                tileClass =
+                  'sm:col-span-2 lg:col-span-12 aspect-[16/10] lg:aspect-auto lg:h-[72vh] lg:min-h-[480px] lg:max-h-[780px]';
+              } else if (total % 3 === 0) {
+                tileClass =
+                  'sm:col-span-1 lg:col-span-4 aspect-[4/3] lg:aspect-auto lg:h-[54vh] lg:min-h-[400px] lg:max-h-[620px]';
+              } else {
+                tileClass =
+                  'sm:col-span-1 lg:col-span-6 aspect-[4/3] lg:aspect-auto lg:h-[60vh] lg:min-h-[440px] lg:max-h-[680px]';
+              }
+            } else {
+              const pos = index % 6;
+              const cycleStart = index - pos;
+
+              if (pos === 0) {
+                if (index + 1 < total) {
+                  tileClass =
+                    'sm:col-span-1 lg:col-span-7 aspect-[4/3] lg:aspect-auto lg:h-[64vh] lg:min-h-[460px] lg:max-h-[720px]';
+                } else {
+                  tileClass =
+                    'sm:col-span-2 lg:col-span-12 aspect-[16/10] lg:aspect-auto lg:h-[70vh] lg:min-h-[480px] lg:max-h-[760px]';
+                }
+              } else if (pos === 1) {
+                tileClass =
+                  'sm:col-span-1 lg:col-span-5 aspect-[4/3] lg:aspect-auto lg:h-[64vh] lg:min-h-[460px] lg:max-h-[720px]';
+              } else if (pos === 2 || pos === 3 || pos === 4) {
+                const tripleCount = Math.min(3, total - (cycleStart + 2));
+                if (tripleCount === 3) {
+                  const tripleCol =
+                    pos === 2 ? 'lg:col-span-4' : pos === 3 ? 'lg:col-span-5' : 'lg:col-span-3';
+                  tileClass = `sm:col-span-1 ${tripleCol} aspect-[4/3] lg:aspect-auto lg:h-[54vh] lg:min-h-[400px] lg:max-h-[620px]`;
+                } else if (tripleCount === 2) {
+                  tileClass =
+                    'sm:col-span-1 lg:col-span-6 aspect-[4/3] lg:aspect-auto lg:h-[60vh] lg:min-h-[440px] lg:max-h-[680px]';
+                } else {
+                  tileClass =
+                    'sm:col-span-2 lg:col-span-12 aspect-[16/10] lg:aspect-auto lg:h-[68vh] lg:min-h-[460px] lg:max-h-[740px]';
+                }
+              } else {
+                tileClass =
+                  'sm:col-span-1 lg:col-span-12 aspect-[4/3] lg:aspect-auto lg:h-[70vh] lg:min-h-[480px] lg:max-h-[760px]';
+              }
+            }
 
             return (
               <button
                 key={item.id}
                 type="button"
+                aria-label={`View ${item.title}`}
                 onClick={() => setLightboxItem(item)}
-                className={`group relative text-left rounded-2xl overflow-hidden border border-white/[0.09] bg-[#111115] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E] ${tileSpan} ${tileAspect}`}
+                className={`group relative block w-full text-left overflow-hidden bg-[#0E0E12] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D8B26E] ${tileClass}`}
               >
                 <MediaFrame
                   src={item.image}
@@ -125,33 +166,20 @@ export function PortfolioGallery({ items, onInquireStyle }: PortfolioGalleryProp
                   fallbackTitle={item.title}
                   objectPosition={item.objectPosition}
                   className="w-full h-full"
-                  imgClassName="group-hover:scale-[1.03]"
+                  imgClassName="group-hover:scale-[1.03] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 />
 
-                {/* Top-right subtle expand affordance on hover */}
-                <span
-                  aria-hidden="true"
-                  className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/55 backdrop-blur-sm border border-white/15 flex items-center justify-center text-[#F5F4F0] opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                >
-                  <Expand className="w-4 h-4" />
-                </span>
-
-                {/* Measured bottom gradient scrim + clean unboxed metadata */}
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#D5D2CA]">
-                    <span className="text-[#D8B26E] font-medium">{item.categoryLabel}</span>
-                    <span aria-hidden="true" className="text-white/35">
-                      ·
-                    </span>
-                    <span>{item.location}</span>
-                    <span aria-hidden="true" className="text-white/35">
-                      ·
-                    </span>
-                    <span className="font-mono tabular-nums">{item.year}</span>
-                  </div>
-                  <h3 className="mt-1.5 font-serif text-xl sm:text-2xl text-[#F5F4F0] leading-snug">
+                {/* Hover-Only Subtle Title Reveal */}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-end justify-between gap-4 p-5 sm:p-7">
+                  <h3 className="font-serif text-xl sm:text-2xl lg:text-[26px] text-[#F5F4F0] leading-snug translate-y-1 group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200">
                     {item.title}
                   </h3>
+                  <span
+                    aria-hidden="true"
+                    className="w-9 h-9 shrink-0 rounded-full bg-black/55 backdrop-blur-sm border border-white/20 flex items-center justify-center text-[#F5F4F0]"
+                  >
+                    <Expand className="w-4 h-4" />
+                  </span>
                 </div>
               </button>
             );

@@ -7,7 +7,7 @@ interface FooterProps {
 export function Footer({ onOpenAdmin }: FooterProps) {
   return (
     <footer className="border-t border-white/[0.08] bg-[#070709] py-14">
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/[0.08]">
           {/* Brand Identity */}
           <div className="md:col-span-5">

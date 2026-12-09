@@ -82,6 +82,39 @@
   animation: caret-blink 0.9s step-end infinite;
 }
 
+@keyframes fade-slide-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-fade-slide-up {
+  animation: fade-slide-up 0.75s cubic-bezier(0.16, 1, 0.3, 1) var(--anim-delay, 0ms) both;
+  will-change: transform, opacity;
+}
+
+.filter-tab-hover {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.filter-tab-hover:hover {
+  transform: translate3d(0, -1px, 0);
+}
+
+.filter-tab-hover:active {
+  transform: translate3d(0, 0, 0) scale(0.98);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -89,7 +122,15 @@
 
   .animate-editorial-marquee,
   .animate-hero-ken-burns,
-  .animate-caret-blink {
+  .animate-caret-blink,
+  .animate-fade-slide-up {
     animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .filter-tab-hover:hover,
+  .filter-tab-hover:active {
+    transform: none;
   }
 }
