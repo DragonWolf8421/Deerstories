@@ -40,14 +40,10 @@ const RAW_SUPABASE_URL = cleanEnvValue(import.meta.env.VITE_SUPABASE_URL);
 const SUPABASE_URL = normalizeSupabaseUrl(RAW_SUPABASE_URL);
 const SUPABASE_ANON_KEY = cleanEnvValue(import.meta.env.VITE_SUPABASE_ANON_KEY);
 
+const RAW_ADMIN_EMAIL = cleanEnvValue(import.meta.env.VITE_ADMIN_EMAIL);
 export const ADMIN_EMAIL = (
-  cleanEnvValue(import.meta.env.VITE_ADMIN_EMAIL) || 'HARIKRISHNAN7M@gmail.com'
+  RAW_ADMIN_EMAIL.includes('@') ? RAW_ADMIN_EMAIL : 'harikrishnan7m@gmail.com'
 ).toLowerCase();
-
-export const supabaseConfigError: string | null =
-  RAW_SUPABASE_URL && !SUPABASE_URL
-    ? 'VITE_SUPABASE_URL must be your Project URL (https://<project-id>.supabase.co) from Supabase → Project Settings → Data API.'
-    : null;
 
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
@@ -95,7 +91,7 @@ export async function fetchRemoteStudioContent(): Promise<StudioContent | null> 
 
 export async function saveRemoteStudioContent(content: StudioContent): Promise<StudioContent> {
   if (!supabase) {
-    throw new Error('Supabase is not configured yet.');
+    throw new Error('Studio storage is not configured yet.');
   }
 
   const timestamp = new Date().toISOString();
@@ -109,7 +105,7 @@ export async function saveRemoteStudioContent(content: StudioContent): Promise<S
 
   const { error } = await supabase.from(CONTENT_TABLE).upsert(payload, { onConflict: 'id' });
   if (error) {
-    throw new Error(error.message || 'Could not save changes to Supabase.');
+    throw new Error(error.message || 'Could not save changes.');
   }
 
   return {
@@ -163,7 +159,7 @@ export async function uploadStudioImage(
   folder: 'hero' | 'services' | 'gallery'
 ): Promise<string> {
   if (!supabase) {
-    throw new Error('Supabase Storage is not configured yet.');
+    throw new Error('Media storage is not configured yet.');
   }
 
   const { blob, ext, mimeType } = await compressImageToBlob(file);

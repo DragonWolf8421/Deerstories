@@ -15,7 +15,6 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import setupSqlRaw from '../../supabase/setup.sql?raw';
 import type { GalleryItem, ServiceCategoryId } from '../data/studioData';
 import {
   DEFAULT_STUDIO_CONTENT,
@@ -27,7 +26,6 @@ import {
   ADMIN_EMAIL,
   isSupabaseConfigured,
   supabase,
-  supabaseConfigError,
   uploadStudioImage,
 } from '../lib/supabase';
 
@@ -40,7 +38,6 @@ interface AdminStudioModalProps {
 
 type AuthGateState =
   | 'checking'
-  | 'unconfigured'
   | 'signed_out'
   | 'needs_mfa_enroll'
   | 'needs_mfa_verify'
@@ -71,13 +68,13 @@ export function AdminStudioModal({
   onSaveContent,
 }: AdminStudioModalProps) {
   const [authState, setAuthState] = useState<AuthGateState>(
-    isSupabaseConfigured ? 'checking' : 'unconfigured'
+    isSupabaseConfigured ? 'checking' : 'signed_out'
   );
   const [signedInEmail, setSignedInEmail] = useState('');
   const [activeTab, setActiveTab] = useState<AdminTab>('gallery');
 
   // Auth & MFA form states
-  const [emailInput, setEmailInput] = useState(ADMIN_EMAIL);
+  const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
@@ -88,7 +85,6 @@ export function AdminStudioModal({
   const [totpSecret, setTotpSecret] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [secretCopied, setSecretCopied] = useState(false);
-  const [sqlCopied, setSqlCopied] = useState(false);
 
   // Workspace feedback
   const [statusMessage, setStatusMessage] = useState('');
@@ -165,7 +161,7 @@ export function AdminStudioModal({
       if (error || !data) {
         setAuthError(
           error?.message ||
-            'Could not start Authenticator setup. Make sure TOTP MFA is enabled in Supabase Authentication settings.'
+            'Could not start Authenticator setup. Please verify two-factor authentication is enabled.'
         );
         return;
       }
@@ -184,7 +180,7 @@ export function AdminStudioModal({
 
   const evaluateAuthSession = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
-      setAuthState('unconfigured');
+      setAuthState('signed_out');
       return;
     }
 
@@ -243,7 +239,10 @@ export function AdminStudioModal({
 
   const handlePasswordSignIn = async (e: FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
+    if (!supabase) {
+      setAuthError('Sign-in is not available in this preview environment.');
+      return;
+    }
     setAuthError('');
     setAuthBusy(true);
 
@@ -302,6 +301,8 @@ export function AdminStudioModal({
     if (!supabase) return;
     await supabase.auth.signOut();
     setSignedInEmail('');
+    setEmailInput('');
+    setPasswordInput('');
     setTotpFactorId('');
     setTotpQrCode('');
     setTotpSecret('');
@@ -334,7 +335,7 @@ export function AdminStudioModal({
       flashError(
         err instanceof Error
           ? err.message
-          : 'Could not sync changes. Check your Supabase connection and 2FA status.'
+          : 'Could not save changes. Please check your connection and session.'
       );
     } finally {
       setIsSaving(false);
@@ -524,16 +525,6 @@ export function AdminStudioModal({
     );
   };
 
-  const handleCopySql = async () => {
-    try {
-      await navigator.clipboard.writeText(setupSqlRaw);
-      setSqlCopied(true);
-      window.setTimeout(() => setSqlCopied(false), 2400);
-    } catch {
-      setSqlCopied(false);
-    }
-  };
-
   const handleCopySecret = async () => {
     if (!totpSecret) return;
     try {
@@ -560,9 +551,7 @@ export function AdminStudioModal({
         {/* Modal Header */}
         <div className="px-5 sm:px-7 py-4 border-b border-white/[0.08] flex items-center justify-between gap-4 bg-[#101015]">
           <div>
-            <p className="text-xs text-[#D8B26E] font-medium">
-              Deer Stories · Real-Time Cloud Admin
-            </p>
+            <p className="text-xs text-[#D8B26E] font-medium">Deer Stories</p>
             <h2 className="font-serif text-2xl text-[#F5F4F0] leading-tight">Studio Admin</h2>
           </div>
 
@@ -591,131 +580,53 @@ export function AdminStudioModal({
           </div>
         </div>
 
-        {/* STATE 1: SUPABASE NOT YET CONNECTED IN ENV */}
-        {authState === 'unconfigured' && (
-          <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6">
-            <div className="max-w-3xl space-y-2">
-              <p className="text-xs font-medium text-[#D8B26E]">One-Time Setup Required</p>
-              <h3 className="font-serif text-3xl text-[#F5F4F0]">
-                Connect Your Supabase Database &amp; Authenticator 2FA
-              </h3>
-              <p className="text-sm text-[#B8B5AD] leading-relaxed">
-                Complete these 3 quick steps once. After Vercel redeploys, Studio Admin will sign
-                you in with your password + Authenticator App 6-digit code and sync all photo
-                uploads in real time across every phone and visitor.
-              </p>
-              {supabaseConfigError && (
-                <p className="mt-3 p-3 rounded-lg bg-[#281515] border border-[#F4A6A6]/30 text-xs text-[#F4A6A6]">
-                  {supabaseConfigError}
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-5 space-y-4">
-                <div className="p-5 rounded-xl bg-[#111116] border border-white/[0.08] space-y-3">
-                  <p className="text-xs font-mono text-[#D8B26E]">01. Create Admin Account</p>
-                  <p className="text-sm text-[#E5E3DC] leading-relaxed">
-                    In Supabase Dashboard, open <strong>Authentication → Users → Add user</strong>{' '}
-                    and create your owner login with{' '}
-                    <span className="font-mono text-xs text-[#D8B26E]">{ADMIN_EMAIL}</span> and a
-                    strong password (check <em>Auto Confirm User</em>).
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-xl bg-[#111116] border border-white/[0.08] space-y-3">
-                  <p className="text-xs font-mono text-[#D8B26E]">02. Run SQL Security Rules</p>
-                  <p className="text-sm text-[#E5E3DC] leading-relaxed">
-                    Copy the SQL script on the right and run it in{' '}
-                    <strong>Supabase → SQL Editor</strong>. It creates your real-time database
-                    table, image storage bucket, and 2FA-locked security rules.
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-xl bg-[#111116] border border-white/[0.08] space-y-3">
-                  <p className="text-xs font-mono text-[#D8B26E]">03. Add Vercel Variables</p>
-                  <p className="text-sm text-[#E5E3DC] leading-relaxed">
-                    In <strong>Vercel → Project Settings → Environment Variables</strong>, add these
-                    two values from Supabase (<em>Settings → API</em>), then redeploy:
-                  </p>
-                  <div className="font-mono text-xs text-[#D8B26E] bg-[#070709] border border-white/10 rounded-lg p-3 space-y-1">
-                    <p>VITE_SUPABASE_URL</p>
-                    <p>VITE_SUPABASE_ANON_KEY</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="lg:col-span-7 flex flex-col rounded-xl bg-[#111116] border border-white/[0.08] overflow-hidden">
-                <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-3">
-                  <span className="font-mono text-xs text-[#C7C4BC]">supabase/setup.sql</span>
-                  <button
-                    type="button"
-                    onClick={handleCopySql}
-                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 text-xs font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] rounded-lg transition-colors cursor-pointer"
-                  >
-                    {sqlCopied ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Copied SQL</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy SQL Script</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <pre className="p-4 text-[11px] sm:text-xs font-mono text-[#C7C4BC] overflow-auto max-h-[420px] leading-relaxed">
-                  {setupSqlRaw}
-                </pre>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* STATE 2: CHECKING SESSION */}
+        {/* STATE 1: CHECKING SESSION */}
         {authState === 'checking' && (
           <div className="p-12 text-center text-sm text-[#9C9A93]">
             Checking studio authentication...
           </div>
         )}
 
-        {/* STATE 3: EMAIL + PASSWORD SIGN-IN */}
+        {/* STATE 3: USER ID + PASSWORD SIGN-IN */}
         {authState === 'signed_out' && (
           <div className="p-6 sm:p-12 flex flex-col items-center justify-center text-center flex-1">
             <div className="w-12 h-12 rounded-full bg-[#15151B] border border-white/10 flex items-center justify-center text-[#D8B26E] mb-5">
               <Lock className="w-5 h-5" />
             </div>
             <h3 className="font-serif text-3xl text-[#F5F4F0]">Admin Sign-In</h3>
-            <p className="mt-2 text-sm text-[#9C9A93] max-w-md leading-relaxed">
-              Sign in with your Supabase admin credentials. Next, you will verify with your
-              Authenticator App.
-            </p>
 
             <form
               onSubmit={handlePasswordSignIn}
-              className="mt-6 w-full max-w-sm space-y-3.5 text-left"
+              className="mt-7 w-full max-w-sm space-y-4 text-left"
             >
               <div>
-                <label className="block text-xs text-[#C7C4BC] mb-1.5">Admin Email</label>
+                <label htmlFor="admin-user-id" className="block text-xs text-[#C7C4BC] mb-1.5">
+                  User ID
+                </label>
                 <input
+                  id="admin-user-id"
                   type="email"
                   required
+                  autoFocus
+                  autoComplete="username"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  className="w-full min-h-[44px] px-4 py-2.5 text-sm rounded-lg bg-[#070709] border border-white/15 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
+                  placeholder="Enter your user ID"
+                  className="w-full min-h-[44px] px-4 py-2.5 text-sm rounded-lg bg-[#070709] border border-white/15 text-[#F5F4F0] placeholder:text-[#66645F] focus:outline-none focus:border-[#D8B26E]"
                 />
               </div>
               <div>
-                <label className="block text-xs text-[#C7C4BC] mb-1.5">Password</label>
+                <label htmlFor="admin-password" className="block text-xs text-[#C7C4BC] mb-1.5">
+                  Password
+                </label>
                 <input
+                  id="admin-password"
                   type="password"
                   required
-                  autoFocus
+                  autoComplete="current-password"
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Enter your Supabase password"
+                  placeholder="Enter your password"
                   className="w-full min-h-[44px] px-4 py-2.5 text-sm rounded-lg bg-[#070709] border border-white/15 text-[#F5F4F0] placeholder:text-[#66645F] focus:outline-none focus:border-[#D8B26E]"
                 />
               </div>
@@ -727,7 +638,7 @@ export function AdminStudioModal({
                 disabled={authBusy}
                 className="w-full min-h-[46px] px-5 py-2.5 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
               >
-                {authBusy ? 'Signing In...' : 'Continue to Authenticator 2FA'}
+                {authBusy ? 'Signing In...' : 'Sign In'}
               </button>
             </form>
           </div>
@@ -879,7 +790,7 @@ export function AdminStudioModal({
               </div>
 
               <span className="text-xs text-[#9C9A93]">
-                {isSaving ? 'Syncing to Supabase...' : 'Real-Time Sync · 2FA Active'}
+                {isSaving ? 'Saving changes...' : 'Live Sync Active'}
               </span>
             </div>
 
@@ -906,8 +817,7 @@ export function AdminStudioModal({
                     <div>
                       <h3 className="font-serif text-2xl text-[#F5F4F0]">Add New Photograph</h3>
                       <p className="text-xs text-[#9C9A93] mt-0.5">
-                        Uploads directly to Supabase Storage and publishes immediately to all
-                        devices.
+                        Upload photos from your device and publish immediately across all devices.
                       </p>
                     </div>
 
@@ -1339,9 +1249,9 @@ export function AdminStudioModal({
                       </h3>
                     </div>
                     <p className="text-sm text-[#B8B5AD] leading-relaxed">
-                      Your Supabase database and image storage bucket enforce 2FA verification
-                      server-side. Only <span className="text-[#F5F4F0]">{signedInEmail}</span>{' '}
-                      with an active 6-digit Authenticator session can modify photos.
+                      Two-factor verification is enforced server-side. Only{' '}
+                      <span className="text-[#F5F4F0]">{signedInEmail}</span> with an active
+                      6-digit Authenticator session can modify studio photos.
                     </p>
                     <button
                       type="button"
