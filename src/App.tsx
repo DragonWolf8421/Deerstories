@@ -9,43 +9,41 @@ import { CollectionsAndBooking } from './components/CollectionsAndBooking';
 import { Footer } from './components/Footer';
 import { AdminStudioModal } from './components/AdminStudioModal';
 import type { CollectionTier, ServiceCategoryId } from './data/studioData';
+import { DEFAULT_STUDIO_CONTENT, type StudioContent } from './lib/studioStore';
 import {
-  clearLocalDraftContent,
-  DEFAULT_STUDIO_CONTENT,
-  loadLocalDraftContent,
-  loadPublishedContent,
-  saveLocalDraftContent,
-  type StudioContent,
-} from './lib/studioStore';
+  fetchRemoteStudioContent,
+  saveRemoteStudioContent,
+  subscribeToStudioContent,
+} from './lib/supabase';
 
 export default function App() {
   const [selectedService, setSelectedService] = useState<ServiceCategoryId | 'custom'>('weddings');
   const [selectedCollectionName, setSelectedCollectionName] = useState<string>('Signature Wedding');
   const [studioContent, setStudioContent] = useState<StudioContent>(DEFAULT_STUDIO_CONTENT);
-  const [hasLocalChanges, setHasLocalChanges] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [introDone, setIntroDone] = useState(false);
 
   useEffect(() => {
     let active = true;
-    async function hydrateContent() {
-      const [published, localDraft] = await Promise.all([
-        loadPublishedContent(),
-        loadLocalDraftContent(),
-      ]);
 
-      if (!active) return;
-
-      if (localDraft) {
-        setStudioContent(localDraft);
-        setHasLocalChanges(true);
-      } else if (published) {
-        setStudioContent(published);
+    async function loadLiveStudioContent() {
+      const remote = await fetchRemoteStudioContent();
+      if (active && remote) {
+        setStudioContent(remote);
       }
     }
-    void hydrateContent();
+
+    void loadLiveStudioContent();
+
+    const unsubscribe = subscribeToStudioContent((updated) => {
+      if (active) {
+        setStudioContent(updated);
+      }
+    });
+
     return () => {
       active = false;
+      unsubscribe();
     };
   }, []);
 
@@ -78,17 +76,9 @@ export default function App() {
     scrollToSection('booking');
   };
 
-  const handleUpdateContent = async (next: StudioContent) => {
-    setStudioContent(next);
-    setHasLocalChanges(true);
-    await saveLocalDraftContent(next);
-  };
-
-  const handleResetDefaults = async () => {
-    await clearLocalDraftContent();
-    const published = await loadPublishedContent();
-    setStudioContent(published ?? DEFAULT_STUDIO_CONTENT);
-    setHasLocalChanges(false);
+  const handleSaveContent = async (next: StudioContent) => {
+    const saved = await saveRemoteStudioContent(next);
+    setStudioContent(saved);
   };
 
   return (
@@ -129,9 +119,7 @@ export default function App() {
         open={adminOpen}
         onClose={() => setAdminOpen(false)}
         content={studioContent}
-        hasLocalChanges={hasLocalChanges}
-        onUpdateContent={handleUpdateContent}
-        onResetDefaults={handleResetDefaults}
+        onSaveContent={handleSaveContent}
       />
     </div>
   );

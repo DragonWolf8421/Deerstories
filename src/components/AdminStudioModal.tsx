@@ -1,37 +1,51 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   ArrowDown,
   ArrowUp,
   Check,
-  Download,
+  Copy,
   ImagePlus,
+  KeyRound,
   Lock,
+  LogOut,
   Plus,
   RotateCcw,
+  ShieldCheck,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import setupSqlRaw from '../../supabase/setup.sql?raw';
 import type { GalleryItem, ServiceCategoryId } from '../data/studioData';
 import {
-  compressImageFile,
-  DEFAULT_ADMIN_PIN,
-  downloadStudioConfigJson,
-  getStoredAdminPin,
-  setStoredAdminPin,
+  DEFAULT_STUDIO_CONTENT,
+  isSafeImageUrl,
+  type HeroMediaConfig,
   type StudioContent,
 } from '../lib/studioStore';
+import {
+  ADMIN_EMAIL,
+  isSupabaseConfigured,
+  supabase,
+  uploadStudioImage,
+} from '../lib/supabase';
 
 interface AdminStudioModalProps {
   open: boolean;
   onClose: () => void;
   content: StudioContent;
-  hasLocalChanges: boolean;
-  onUpdateContent: (next: StudioContent) => Promise<void>;
-  onResetDefaults: () => Promise<void>;
+  onSaveContent: (next: StudioContent) => Promise<void>;
 }
 
-type AdminTab = 'hero' | 'services' | 'gallery' | 'publish';
+type AuthGateState =
+  | 'checking'
+  | 'unconfigured'
+  | 'signed_out'
+  | 'needs_mfa_enroll'
+  | 'needs_mfa_verify'
+  | 'verified';
+
+type AdminTab = 'gallery' | 'services' | 'hero' | 'security';
 
 const CATEGORY_OPTIONS: { id: ServiceCategoryId; label: string }[] = [
   { id: 'weddings', label: 'Weddings' },
@@ -53,20 +67,34 @@ export function AdminStudioModal({
   open,
   onClose,
   content,
-  hasLocalChanges,
-  onUpdateContent,
-  onResetDefaults,
+  onSaveContent,
 }: AdminStudioModalProps) {
-  const [unlocked, setUnlocked] = useState(false);
-  const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState('');
-
+  const [authState, setAuthState] = useState<AuthGateState>(
+    isSupabaseConfigured ? 'checking' : 'unconfigured'
+  );
+  const [signedInEmail, setSignedInEmail] = useState('');
   const [activeTab, setActiveTab] = useState<AdminTab>('gallery');
-  const [selectedServiceId, setSelectedServiceId] = useState<ServiceCategoryId>('weddings');
-  const [statusMessage, setStatusMessage] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
 
-  // Add new gallery item form state
+  // Auth & MFA form states
+  const [emailInput, setEmailInput] = useState(ADMIN_EMAIL);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+
+  // TOTP Authenticator state
+  const [totpFactorId, setTotpFactorId] = useState('');
+  const [totpQrCode, setTotpQrCode] = useState('');
+  const [totpSecret, setTotpSecret] = useState('');
+  const [totpCode, setTotpCode] = useState('');
+  const [secretCopied, setSecretCopied] = useState(false);
+  const [sqlCopied, setSqlCopied] = useState(false);
+
+  // Workspace feedback
+  const [statusMessage, setStatusMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Gallery add form
   const [newTitle, setNewTitle] = useState('');
   const [newCategory, setNewCategory] = useState<ServiceCategoryId>('weddings');
   const [newLocation, setNewLocation] = useState('Kochi, Kerala');
@@ -75,93 +103,268 @@ export function AdminStudioModal({
   const [newImageUrl, setNewImageUrl] = useState('');
   const [newObjectPos, setNewObjectPos] = useState('center 25%');
 
-  // PIN change state
-  const [newPinValue, setNewPinValue] = useState('');
+  // Services draft editor
+  const [selectedServiceId, setSelectedServiceId] = useState<ServiceCategoryId>('weddings');
+  const [serviceImageUrl, setServiceImageUrl] = useState('');
+  const [serviceTagline, setServiceTagline] = useState('');
+  const [serviceDescription, setServiceDescription] = useState('');
+  const [serviceObjectPos, setServiceObjectPos] = useState('center 25%');
 
-  const importInputRef = useRef<HTMLInputElement | null>(null);
-
-  if (!open) return null;
+  // Hero draft editor
+  const [heroDraft, setHeroDraft] = useState<HeroMediaConfig>(content.hero);
 
   const flashStatus = (msg: string) => {
+    setErrorMessage('');
     setStatusMessage(msg);
     window.setTimeout(() => {
       setStatusMessage((prev) => (prev === msg ? '' : prev));
-    }, 3200);
+    }, 3500);
   };
 
-  const handleUnlock = (e: FormEvent) => {
-    e.preventDefault();
-    const expectedPin = getStoredAdminPin();
-    if (pinInput.trim() === expectedPin) {
-      setUnlocked(true);
-      setPinError('');
-      setPinInput('');
-    } else {
-      setPinError('Incorrect passcode. Default passcode is 2026 unless you changed it.');
+  const flashError = (msg: string) => {
+    setStatusMessage('');
+    setErrorMessage(msg);
+  };
+
+  // Sync local service draft whenever selected service or remote content updates
+  useEffect(() => {
+    const found = content.services.find((s) => s.id === selectedServiceId) ?? content.services[0];
+    if (found) {
+      setServiceImageUrl(found.image);
+      setServiceTagline(found.tagline);
+      setServiceDescription(found.description);
+      setServiceObjectPos(found.objectPosition ?? 'center 25%');
     }
-  };
+  }, [selectedServiceId, content.services]);
 
-  const handleHeroFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setIsProcessing(true);
-    try {
-      const dataUrl = await compressImageFile(file);
-      await onUpdateContent({
-        ...content,
-        hero: { ...content.hero, image: dataUrl },
-      });
-      flashStatus('Hero image updated.');
-    } catch (err) {
-      flashStatus(err instanceof Error ? err.message : 'Failed to load image.');
-    } finally {
-      setIsProcessing(false);
-      e.target.value = '';
-    }
-  };
+  useEffect(() => {
+    setHeroDraft(content.hero);
+  }, [content.hero]);
 
-  const handleServiceFileUpload = async (
-    serviceId: ServiceCategoryId,
-    e: ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setIsProcessing(true);
+  const startTotpEnrollment = useCallback(async () => {
+    if (!supabase) return;
+    setAuthError('');
+    setAuthBusy(true);
     try {
-      const dataUrl = await compressImageFile(file);
-      const nextServices = content.services.map((s) =>
-        s.id === serviceId ? { ...s, image: dataUrl } : s
+      // Remove any stale unverified TOTP factors so enrollment stays clean
+      const { data: existingFactors } = await supabase.auth.mfa.listFactors();
+      const unverifiedTotp = (existingFactors?.all ?? []).filter(
+        (f) => f.factor_type === 'totp' && f.status !== 'verified'
       );
-      await onUpdateContent({ ...content, services: nextServices });
-      flashStatus('Service cover photo updated.');
-    } catch (err) {
-      flashStatus(err instanceof Error ? err.message : 'Failed to load image.');
+      for (const stale of unverifiedTotp) {
+        await supabase.auth.mfa.unenroll({ factorId: stale.id });
+      }
+
+      const { data, error } = await supabase.auth.mfa.enroll({
+        factorType: 'totp',
+        friendlyName: 'Deer Stories Authenticator',
+        issuer: 'Deer Stories',
+      });
+
+      if (error || !data) {
+        setAuthError(
+          error?.message ||
+            'Could not start Authenticator setup. Make sure TOTP MFA is enabled in Supabase Authentication settings.'
+        );
+        return;
+      }
+
+      setTotpFactorId(data.id);
+      setTotpQrCode(
+        data.totp.qr_code.startsWith('data:image/svg+xml') ? data.totp.qr_code : ''
+      );
+      setTotpSecret(data.totp.secret);
+      setTotpCode('');
+      setAuthState('needs_mfa_enroll');
     } finally {
-      setIsProcessing(false);
-      e.target.value = '';
+      setAuthBusy(false);
+    }
+  }, []);
+
+  const evaluateAuthSession = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthState('unconfigured');
+      return;
+    }
+
+    setAuthState('checking');
+    setAuthError('');
+
+    const { data: userData } = await supabase.auth.getUser();
+    const user = userData?.user;
+    if (!user) {
+      setSignedInEmail('');
+      setAuthState('signed_out');
+      return;
+    }
+
+    const email = (user.email ?? '').toLowerCase();
+    if (email !== ADMIN_EMAIL) {
+      await supabase.auth.signOut();
+      setSignedInEmail('');
+      setAuthError('This account is not authorized for Deer Stories Studio Admin.');
+      setAuthState('signed_out');
+      return;
+    }
+
+    setSignedInEmail(user.email ?? ADMIN_EMAIL);
+
+    const [{ data: aalData }, { data: factorsData }] = await Promise.all([
+      supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+      supabase.auth.mfa.listFactors(),
+    ]);
+
+    const verifiedTotp = (factorsData?.totp ?? []).find((f) => f.status === 'verified');
+
+    if (aalData?.currentLevel === 'aal2' && verifiedTotp) {
+      setTotpFactorId(verifiedTotp.id);
+      setAuthState('verified');
+      return;
+    }
+
+    if (verifiedTotp) {
+      setTotpFactorId(verifiedTotp.id);
+      setTotpCode('');
+      setAuthState('needs_mfa_verify');
+      return;
+    }
+
+    await startTotpEnrollment();
+  }, [startTotpEnrollment]);
+
+  useEffect(() => {
+    if (open) {
+      void evaluateAuthSession();
+    }
+  }, [open, evaluateAuthSession]);
+
+  if (!open) return null;
+
+  const handlePasswordSignIn = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!supabase) return;
+    setAuthError('');
+    setAuthBusy(true);
+
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: emailInput.trim(),
+        password: passwordInput,
+      });
+
+      if (error) {
+        setAuthError(error.message);
+        return;
+      }
+
+      setPasswordInput('');
+      await evaluateAuthSession();
+    } finally {
+      setAuthBusy(false);
     }
   };
 
-  const handleNewGalleryFile = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleVerifyTotp = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!supabase || !totpFactorId) return;
+
+    const cleanCode = totpCode.replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(cleanCode)) {
+      setAuthError('Enter the 6-digit code shown in your Authenticator app.');
+      return;
+    }
+
+    setAuthError('');
+    setAuthBusy(true);
+    try {
+      const { error } = await supabase.auth.mfa.challengeAndVerify({
+        factorId: totpFactorId,
+        code: cleanCode,
+      });
+
+      if (error) {
+        setAuthError('Invalid or expired 6-digit code. Wait for the next code and try again.');
+        return;
+      }
+
+      setTotpCode('');
+      setTotpQrCode('');
+      setTotpSecret('');
+      setAuthState('verified');
+      flashStatus('Authenticator verified. Real-time sync is active.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setSignedInEmail('');
+    setTotpFactorId('');
+    setTotpQrCode('');
+    setTotpSecret('');
+    setTotpCode('');
+    setAuthState('signed_out');
+  };
+
+  const handleRelinkAuthenticator = async () => {
+    if (!supabase || !totpFactorId) return;
+    setIsSaving(true);
+    try {
+      const { error } = await supabase.auth.mfa.unenroll({ factorId: totpFactorId });
+      if (error) {
+        flashError(error.message);
+        return;
+      }
+      await startTotpEnrollment();
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const commitContent = async (next: StudioContent, successText: string) => {
+    setIsSaving(true);
+    setErrorMessage('');
+    try {
+      await onSaveContent(next);
+      flashStatus(successText);
+    } catch (err) {
+      flashError(
+        err instanceof Error
+          ? err.message
+          : 'Could not sync changes. Check your Supabase connection and 2FA status.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleNewGalleryUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setIsProcessing(true);
+    setIsSaving(true);
+    setErrorMessage('');
     try {
-      const dataUrl = await compressImageFile(file);
-      setNewImageUrl(dataUrl);
-      flashStatus('Photo ready—add a title and click Add to Gallery.');
+      const publicUrl = await uploadStudioImage(file, 'gallery');
+      setNewImageUrl(publicUrl);
+      flashStatus('Uploaded to cloud storage. Add a title and click Add Photo to publish.');
     } catch (err) {
-      flashStatus(err instanceof Error ? err.message : 'Failed to process image.');
+      flashError(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
-      setIsProcessing(false);
+      setIsSaving(false);
       e.target.value = '';
     }
   };
 
   const handleAddGalleryItem = async (e: FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newImageUrl.trim()) {
-      flashStatus('Please upload a photo (or paste an image URL) and enter a title.');
+    if (!newTitle.trim()) {
+      flashError('Please enter a story title.');
+      return;
+    }
+    if (!isSafeImageUrl(newImageUrl)) {
+      flashError('Please upload a photograph or paste a valid https:// image link.');
       return;
     }
 
@@ -170,14 +373,15 @@ export function AdminStudioModal({
 
     const newItem: GalleryItem = {
       id: `story-${Date.now()}`,
-      title: newTitle.trim(),
+      title: newTitle.trim().slice(0, 120),
       category: newCategory,
       categoryLabel: catLabel,
-      location: newLocation.trim() || 'Kerala',
-      year: newYear.trim() || String(new Date().getFullYear()),
-      storyLead:
+      location: (newLocation.trim() || 'Kerala').slice(0, 80),
+      year: (newYear.trim() || String(new Date().getFullYear())).slice(0, 10),
+      storyLead: (
         newStory.trim() ||
-        'Captured by Deer Stories across Kerala with candid, traditional, and cinematic craft.',
+        'Captured by Deer Stories across Kerala with candid, traditional, and cinematic craft.'
+      ).slice(0, 320),
       image: newImageUrl.trim(),
       imageAlt: `${newTitle.trim()} — ${catLabel} by Deer Stories`,
       objectPosition: newObjectPos,
@@ -192,32 +396,31 @@ export function AdminStudioModal({
       },
     };
 
-    await onUpdateContent({
-      ...content,
-      gallery: [newItem, ...content.gallery],
-    });
-
+    await commitContent(
+      { ...content, gallery: [newItem, ...content.gallery] },
+      'Published live to all devices.'
+    );
     setNewTitle('');
     setNewStory('');
     setNewImageUrl('');
-    flashStatus('New photo added to the live gallery.');
   };
 
   const handleReplaceGalleryPhoto = async (itemId: string, e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setIsProcessing(true);
+    setIsSaving(true);
+    setErrorMessage('');
     try {
-      const dataUrl = await compressImageFile(file);
+      const publicUrl = await uploadStudioImage(file, 'gallery');
       const nextGallery = content.gallery.map((item) =>
-        item.id === itemId ? { ...item, image: dataUrl } : item
+        item.id === itemId ? { ...item, image: publicUrl } : item
       );
-      await onUpdateContent({ ...content, gallery: nextGallery });
-      flashStatus('Gallery photo replaced.');
+      await onSaveContent({ ...content, gallery: nextGallery });
+      flashStatus('Photo replaced and synced live.');
     } catch (err) {
-      flashStatus(err instanceof Error ? err.message : 'Failed to replace photo.');
+      flashError(err instanceof Error ? err.message : 'Could not replace photo.');
     } finally {
-      setIsProcessing(false);
+      setIsSaving(false);
       e.target.value = '';
     }
   };
@@ -228,57 +431,124 @@ export function AdminStudioModal({
     const next = [...content.gallery];
     const [moved] = next.splice(index, 1);
     next.splice(targetIndex, 0, moved);
-    await onUpdateContent({ ...content, gallery: next });
+    await commitContent({ ...content, gallery: next }, 'Gallery order synced live.');
   };
 
   const handleDeleteGalleryItem = async (itemId: string) => {
     if (content.gallery.length <= 1) {
-      flashStatus('Keep at least one photograph in the gallery.');
+      flashError('Keep at least one photograph in the gallery.');
       return;
     }
     const next = content.gallery.filter((item) => item.id !== itemId);
-    await onUpdateContent({ ...content, gallery: next });
-    flashStatus('Photograph removed from gallery.');
+    await commitContent({ ...content, gallery: next }, 'Photo removed across all devices.');
   };
 
-  const handleImportJson = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleServiceUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setIsSaving(true);
+    setErrorMessage('');
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text) as StudioContent;
-      if (!parsed.hero || !Array.isArray(parsed.services) || !Array.isArray(parsed.gallery)) {
-        throw new Error('Invalid studio-content.json file.');
-      }
-      await onUpdateContent(parsed);
-      flashStatus('Imported studio-content.json successfully.');
+      const publicUrl = await uploadStudioImage(file, 'services');
+      setServiceImageUrl(publicUrl);
+      const nextServices = content.services.map((s) =>
+        s.id === selectedServiceId ? { ...s, image: publicUrl } : s
+      );
+      await onSaveContent({ ...content, services: nextServices });
+      flashStatus('Service photo uploaded and published live.');
     } catch (err) {
-      flashStatus(err instanceof Error ? err.message : 'Failed to import JSON.');
+      flashError(err instanceof Error ? err.message : 'Service photo upload failed.');
     } finally {
+      setIsSaving(false);
       e.target.value = '';
     }
   };
 
-  const handleSaveNewPin = (e: FormEvent) => {
+  const handleSaveServiceDetails = async (e: FormEvent) => {
     e.preventDefault();
-    const cleaned = newPinValue.trim();
-    if (cleaned.length < 4) {
-      flashStatus('Passcode should be at least 4 characters.');
+    if (!isSafeImageUrl(serviceImageUrl)) {
+      flashError('Enter a valid https:// image URL or upload a photo.');
       return;
     }
-    setStoredAdminPin(cleaned);
-    setNewPinValue('');
-    flashStatus('Studio Admin passcode updated for this browser.');
+    const nextServices = content.services.map((s) =>
+      s.id === selectedServiceId
+        ? {
+            ...s,
+            image: serviceImageUrl.trim(),
+            tagline: serviceTagline.trim().slice(0, 180),
+            description: serviceDescription.trim().slice(0, 600),
+            objectPosition: serviceObjectPos,
+          }
+        : s
+    );
+    await commitContent({ ...content, services: nextServices }, 'Service details synced live.');
   };
 
-  const activeService =
-    content.services.find((s) => s.id === selectedServiceId) ?? content.services[0];
+  const handleHeroUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsSaving(true);
+    setErrorMessage('');
+    try {
+      const publicUrl = await uploadStudioImage(file, 'hero');
+      const nextHero = { ...heroDraft, image: publicUrl };
+      setHeroDraft(nextHero);
+      await onSaveContent({ ...content, hero: nextHero });
+      flashStatus('Hero image uploaded and published live.');
+    } catch (err) {
+      flashError(err instanceof Error ? err.message : 'Hero upload failed.');
+    } finally {
+      setIsSaving(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSaveHeroDetails = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!isSafeImageUrl(heroDraft.image)) {
+      flashError('Enter a valid https:// image URL or upload a hero photo.');
+      return;
+    }
+    await commitContent(
+      {
+        ...content,
+        hero: {
+          ...heroDraft,
+          image: heroDraft.image.trim(),
+          featuredLabel: heroDraft.featuredLabel.trim().slice(0, 100),
+          featuredTitle: heroDraft.featuredTitle.trim().slice(0, 140),
+        },
+      },
+      'Hero section synced live.'
+    );
+  };
+
+  const handleCopySql = async () => {
+    try {
+      await navigator.clipboard.writeText(setupSqlRaw);
+      setSqlCopied(true);
+      window.setTimeout(() => setSqlCopied(false), 2400);
+    } catch {
+      setSqlCopied(false);
+    }
+  };
+
+  const handleCopySecret = async () => {
+    if (!totpSecret) return;
+    try {
+      await navigator.clipboard.writeText(totpSecret);
+      setSecretCopied(true);
+      window.setTimeout(() => setSecretCopied(false), 2400);
+    } catch {
+      setSecretCopied(false);
+    }
+  };
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Deer Stories Admin Studio"
+      aria-label="Deer Stories Studio Admin"
       className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
       onClick={onClose}
     >
@@ -286,16 +556,28 @@ export function AdminStudioModal({
         className="w-full max-w-5xl max-h-[92vh] bg-[#0C0C10] border border-white/15 rounded-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Modal Header */}
+        {/* Modal Header */}
         <div className="px-5 sm:px-7 py-4 border-b border-white/[0.08] flex items-center justify-between gap-4 bg-[#101015]">
           <div>
-            <p className="text-xs text-[#D8B26E] font-medium">Deer Stories · Media Manager</p>
+            <p className="text-xs text-[#D8B26E] font-medium">
+              Deer Stories · Real-Time Cloud Admin
+            </p>
             <h2 className="font-serif text-2xl text-[#F5F4F0] leading-tight">Studio Admin</h2>
           </div>
 
           <div className="flex items-center gap-3">
             {statusMessage && (
               <span className="hidden sm:inline text-xs text-[#D8B26E]">{statusMessage}</span>
+            )}
+            {authState === 'verified' && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs text-[#C7C4BC] hover:text-[#F5F4F0] border border-white/12 rounded-lg transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
             )}
             <button
               type="button"
@@ -308,43 +590,257 @@ export function AdminStudioModal({
           </div>
         </div>
 
-        {/* Body */}
-        {!unlocked ? (
+        {/* STATE 1: SUPABASE NOT YET CONNECTED IN ENV */}
+        {authState === 'unconfigured' && (
+          <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6">
+            <div className="max-w-3xl space-y-2">
+              <p className="text-xs font-medium text-[#D8B26E]">One-Time Setup Required</p>
+              <h3 className="font-serif text-3xl text-[#F5F4F0]">
+                Connect Your Supabase Database &amp; Authenticator 2FA
+              </h3>
+              <p className="text-sm text-[#B8B5AD] leading-relaxed">
+                Complete these 3 quick steps once. After Vercel redeploys, Studio Admin will sign
+                you in with your password + Authenticator App 6-digit code and sync all photo
+                uploads in real time across every phone and visitor.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-5 space-y-4">
+                <div className="p-5 rounded-xl bg-[#111116] border border-white/[0.08] space-y-3">
+                  <p className="text-xs font-mono text-[#D8B26E]">01. Create Admin Account</p>
+                  <p className="text-sm text-[#E5E3DC] leading-relaxed">
+                    In Supabase Dashboard, open <strong>Authentication → Users → Add user</strong>{' '}
+                    and create your owner login with{' '}
+                    <span className="font-mono text-xs text-[#D8B26E]">{ADMIN_EMAIL}</span> and a
+                    strong password (check <em>Auto Confirm User</em>).
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-xl bg-[#111116] border border-white/[0.08] space-y-3">
+                  <p className="text-xs font-mono text-[#D8B26E]">02. Run SQL Security Rules</p>
+                  <p className="text-sm text-[#E5E3DC] leading-relaxed">
+                    Copy the SQL script on the right and run it in{' '}
+                    <strong>Supabase → SQL Editor</strong>. It creates your real-time database
+                    table, image storage bucket, and 2FA-locked security rules.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-xl bg-[#111116] border border-white/[0.08] space-y-3">
+                  <p className="text-xs font-mono text-[#D8B26E]">03. Add Vercel Variables</p>
+                  <p className="text-sm text-[#E5E3DC] leading-relaxed">
+                    In <strong>Vercel → Project Settings → Environment Variables</strong>, add these
+                    two values from Supabase (<em>Settings → API</em>), then redeploy:
+                  </p>
+                  <div className="font-mono text-xs text-[#D8B26E] bg-[#070709] border border-white/10 rounded-lg p-3 space-y-1">
+                    <p>VITE_SUPABASE_URL</p>
+                    <p>VITE_SUPABASE_ANON_KEY</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 flex flex-col rounded-xl bg-[#111116] border border-white/[0.08] overflow-hidden">
+                <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-3">
+                  <span className="font-mono text-xs text-[#C7C4BC]">supabase/setup.sql</span>
+                  <button
+                    type="button"
+                    onClick={handleCopySql}
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 text-xs font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] rounded-lg transition-colors cursor-pointer"
+                  >
+                    {sqlCopied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Copied SQL</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy SQL Script</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <pre className="p-4 text-[11px] sm:text-xs font-mono text-[#C7C4BC] overflow-auto max-h-[420px] leading-relaxed">
+                  {setupSqlRaw}
+                </pre>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STATE 2: CHECKING SESSION */}
+        {authState === 'checking' && (
+          <div className="p-12 text-center text-sm text-[#9C9A93]">
+            Checking studio authentication...
+          </div>
+        )}
+
+        {/* STATE 3: EMAIL + PASSWORD SIGN-IN */}
+        {authState === 'signed_out' && (
           <div className="p-6 sm:p-12 flex flex-col items-center justify-center text-center flex-1">
             <div className="w-12 h-12 rounded-full bg-[#15151B] border border-white/10 flex items-center justify-center text-[#D8B26E] mb-5">
               <Lock className="w-5 h-5" />
             </div>
-            <h3 className="font-serif text-3xl text-[#F5F4F0]">Owner Access</h3>
+            <h3 className="font-serif text-3xl text-[#F5F4F0]">Admin Sign-In</h3>
             <p className="mt-2 text-sm text-[#9C9A93] max-w-md leading-relaxed">
-              Enter your Studio Admin passcode to upload, swap, reorder, or publish photos across
-              your Hero, Services, and Gallery.
-            </p>
-            <p className="mt-2 text-xs text-[#76746E]">
-              Initial passcode:{' '}
-              <span className="font-mono text-[#D8B26E]">{DEFAULT_ADMIN_PIN}</span>
+              Sign in with your Supabase admin credentials. Next, you will verify with your
+              Authenticator App.
             </p>
 
-            <form onSubmit={handleUnlock} className="mt-6 w-full max-w-xs space-y-3">
-              <input
-                type="password"
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                placeholder="Enter passcode"
-                autoFocus
-                className="w-full min-h-[44px] px-4 py-2.5 text-center font-mono tracking-widest rounded-lg bg-[#070709] border border-white/15 text-[#F5F4F0] placeholder:tracking-normal placeholder:font-sans placeholder:text-[#66645F] focus:outline-none focus:border-[#D8B26E]"
-              />
-              {pinError && <p className="text-xs text-[#F4A6A6]">{pinError}</p>}
+            <form
+              onSubmit={handlePasswordSignIn}
+              className="mt-6 w-full max-w-sm space-y-3.5 text-left"
+            >
+              <div>
+                <label className="block text-xs text-[#C7C4BC] mb-1.5">Admin Email</label>
+                <input
+                  type="email"
+                  required
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  className="w-full min-h-[44px] px-4 py-2.5 text-sm rounded-lg bg-[#070709] border border-white/15 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#C7C4BC] mb-1.5">Password</label>
+                <input
+                  type="password"
+                  required
+                  autoFocus
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="Enter your Supabase password"
+                  className="w-full min-h-[44px] px-4 py-2.5 text-sm rounded-lg bg-[#070709] border border-white/15 text-[#F5F4F0] placeholder:text-[#66645F] focus:outline-none focus:border-[#D8B26E]"
+                />
+              </div>
+
+              {authError && <p className="text-xs text-[#F4A6A6]">{authError}</p>}
+
               <button
                 type="submit"
-                className="w-full min-h-[44px] px-5 py-2.5 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] rounded-lg transition-colors cursor-pointer"
+                disabled={authBusy}
+                className="w-full min-h-[46px] px-5 py-2.5 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
               >
-                Unlock Studio Admin
+                {authBusy ? 'Signing In...' : 'Continue to Authenticator 2FA'}
               </button>
             </form>
           </div>
-        ) : (
+        )}
+
+        {/* STATE 4: FIRST-TIME AUTHENTICATOR APP ENROLLMENT (QR CODE) */}
+        {authState === 'needs_mfa_enroll' && (
+          <div className="p-6 sm:p-10 flex flex-col items-center justify-center text-center flex-1 overflow-y-auto">
+            <div className="w-12 h-12 rounded-full bg-[#15151B] border border-white/10 flex items-center justify-center text-[#D8B26E] mb-4">
+              <KeyRound className="w-5 h-5" />
+            </div>
+            <h3 className="font-serif text-3xl text-[#F5F4F0]">Link Your Authenticator App</h3>
+            <p className="mt-2 text-sm text-[#9C9A93] max-w-lg leading-relaxed">
+              Scan this QR code in <strong>Google Authenticator</strong>,{' '}
+              <strong>Microsoft Authenticator</strong>, or <strong>Authy</strong>, then enter the
+              6-digit code below to lock Studio Admin to your phone.
+            </p>
+
+            {totpQrCode && (
+              <div className="mt-5 p-4 rounded-xl bg-white inline-block">
+                <img
+                  src={totpQrCode}
+                  alt="Scan with your Authenticator app"
+                  className="w-44 h-44 object-contain"
+                />
+              </div>
+            )}
+
+            {totpSecret && (
+              <div className="mt-4 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#111116] border border-white/10 text-xs">
+                <span className="text-[#9C9A93]">Manual key:</span>
+                <code className="font-mono text-[#D8B26E] select-all">{totpSecret}</code>
+                <button
+                  type="button"
+                  onClick={handleCopySecret}
+                  className="ml-1 text-[#C7C4BC] hover:text-[#F5F4F0] cursor-pointer"
+                  aria-label="Copy setup key"
+                >
+                  {secretCopied ? <Check className="w-3.5 h-3.5 text-[#D8B26E]" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+            )}
+
+            <form onSubmit={handleVerifyTotp} className="mt-6 w-full max-w-xs space-y-3">
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="000000"
+                className="w-full min-h-[46px] px-4 py-2.5 text-center font-mono text-xl tracking-[0.4em] rounded-lg bg-[#070709] border border-white/15 text-[#F5F4F0] placeholder:text-[#44423E] focus:outline-none focus:border-[#D8B26E]"
+              />
+              {authError && <p className="text-xs text-[#F4A6A6]">{authError}</p>}
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="w-full min-h-[46px] px-5 py-2.5 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+              >
+                {authBusy ? 'Verifying...' : 'Activate Authenticator & Enter'}
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full py-2 text-xs text-[#9C9A93] hover:text-[#F5F4F0] cursor-pointer"
+              >
+                Cancel &amp; Sign Out
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* STATE 5: RETURNING 6-DIGIT AUTHENTICATOR CHALLENGE */}
+        {authState === 'needs_mfa_verify' && (
+          <div className="p-6 sm:p-12 flex flex-col items-center justify-center text-center flex-1">
+            <div className="w-12 h-12 rounded-full bg-[#15151B] border border-white/10 flex items-center justify-center text-[#D8B26E] mb-5">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <h3 className="font-serif text-3xl text-[#F5F4F0]">Authenticator Verification</h3>
+            <p className="mt-2 text-sm text-[#9C9A93] max-w-md leading-relaxed">
+              Signed in as <span className="text-[#E5E3DC]">{signedInEmail}</span>. Enter the
+              current 6-digit code from your Authenticator app to unlock live publishing.
+            </p>
+
+            <form onSubmit={handleVerifyTotp} className="mt-6 w-full max-w-xs space-y-3.5">
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                maxLength={6}
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="000000"
+                className="w-full min-h-[48px] px-4 py-2.5 text-center font-mono text-xl tracking-[0.4em] rounded-lg bg-[#070709] border border-white/15 text-[#F5F4F0] placeholder:text-[#44423E] focus:outline-none focus:border-[#D8B26E]"
+              />
+              {authError && <p className="text-xs text-[#F4A6A6]">{authError}</p>}
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="w-full min-h-[46px] px-5 py-2.5 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+              >
+                {authBusy ? 'Verifying...' : 'Verify 6-Digit Code'}
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full py-2 text-xs text-[#9C9A93] hover:text-[#F5F4F0] cursor-pointer"
+              >
+                Use Another Account
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* STATE 6: VERIFIED AAL2 REAL-TIME ADMIN STUDIO */}
+        {authState === 'verified' && (
           <>
-            {/* Navigation Tabs */}
             <div className="px-5 sm:px-7 py-3 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-[#0E0E13]">
               <div
                 role="tablist"
@@ -356,7 +852,7 @@ export function AdminStudioModal({
                     { id: 'gallery', label: `Gallery (${content.gallery.length})` },
                     { id: 'services', label: 'Services (6)' },
                     { id: 'hero', label: 'Hero Banner' },
-                    { id: 'publish', label: 'Publish Live' },
+                    { id: 'security', label: 'Security & 2FA' },
                   ] as { id: AdminTab; label: string }[]
                 ).map((tab) => (
                   <button
@@ -376,51 +872,46 @@ export function AdminStudioModal({
                 ))}
               </div>
 
-              {hasLocalChanges && (
-                <button
-                  type="button"
-                  onClick={() => downloadStudioConfigJson(content)}
-                  className="inline-flex items-center gap-2 min-h-[38px] px-4 py-1.5 text-xs font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Export Live JSON</span>
-                </button>
-              )}
+              <span className="text-xs text-[#9C9A93]">
+                {isSaving ? 'Syncing to Supabase...' : 'Real-Time Sync · 2FA Active'}
+              </span>
             </div>
 
-            {statusMessage && (
-              <div className="sm:hidden px-5 py-2 bg-[#161510] border-b border-[#D8B26E]/30 text-xs text-[#D8B26E]">
-                {statusMessage}
+            {(errorMessage || statusMessage) && (
+              <div
+                className={`px-5 sm:px-7 py-2.5 border-b text-xs ${
+                  errorMessage
+                    ? 'bg-[#281515] border-[#F4A6A6]/25 text-[#F4A6A6]'
+                    : 'bg-[#161510] border-[#D8B26E]/25 text-[#D8B26E]'
+                }`}
+              >
+                {errorMessage || statusMessage}
               </div>
             )}
 
-            {/* Scrollable Workspace */}
             <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-8">
-              {/* TAB 1: GALLERY MANAGER */}
+              {/* TAB 1: GALLERY */}
               {activeTab === 'gallery' && (
                 <div className="space-y-8">
-                  {/* Add New Photograph Card */}
                   <form
                     onSubmit={handleAddGalleryItem}
                     className="p-5 sm:p-6 rounded-xl bg-[#111116] border border-white/[0.09] space-y-5"
                   >
-                    <div className="flex items-center justify-between gap-4">
-                      <div>
-                        <h3 className="font-serif text-2xl text-[#F5F4F0]">Add New Photograph</h3>
-                        <p className="text-xs text-[#9C9A93] mt-0.5">
-                          Upload straight from your phone/computer or paste a hosted image link.
-                        </p>
-                      </div>
+                    <div>
+                      <h3 className="font-serif text-2xl text-[#F5F4F0]">Add New Photograph</h3>
+                      <p className="text-xs text-[#9C9A93] mt-0.5">
+                        Uploads directly to Supabase Storage and publishes immediately to all
+                        devices.
+                      </p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-                      {/* Upload / Preview Column */}
                       <div className="md:col-span-4 space-y-3">
                         <label className="group flex flex-col items-center justify-center aspect-[4/3] rounded-xl border border-dashed border-white/20 hover:border-[#D8B26E] bg-[#070709] overflow-hidden cursor-pointer transition-colors relative">
                           {newImageUrl ? (
                             <img
                               src={newImageUrl}
-                              alt="New upload preview"
+                              alt="Uploaded preview"
                               className="w-full h-full object-cover"
                               style={{ objectPosition: newObjectPos }}
                             />
@@ -428,31 +919,31 @@ export function AdminStudioModal({
                             <div className="p-4 text-center">
                               <ImagePlus className="w-6 h-6 text-[#D8B26E] mx-auto mb-2" />
                               <p className="text-xs font-medium text-[#E5E3DC]">
-                                {isProcessing ? 'Optimizing photo...' : 'Click to Upload Photo'}
+                                {isSaving ? 'Uploading...' : 'Tap to Upload Photo'}
                               </p>
                               <p className="text-[11px] text-[#76746E] mt-1">
-                                JPG, PNG, WebP · Auto-optimized
+                                JPG, PNG, WebP · Cloud Hosted
                               </p>
                             </div>
                           )}
                           <input
                             type="file"
-                            accept="image/*"
-                            onChange={handleNewGalleryFile}
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handleNewGalleryUpload}
+                            disabled={isSaving}
                             className="sr-only"
                           />
                         </label>
 
                         <input
                           type="url"
-                          value={newImageUrl.startsWith('data:') ? '' : newImageUrl}
+                          value={newImageUrl}
                           onChange={(e) => setNewImageUrl(e.target.value)}
-                          placeholder="Or paste image URL (https://...)"
+                          placeholder="Or paste https:// image URL"
                           className="w-full min-h-[40px] px-3 py-2 text-xs rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] placeholder:text-[#66645F] focus:outline-none focus:border-[#D8B26E]"
                         />
                       </div>
 
-                      {/* Metadata Fields Column */}
                       <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="sm:col-span-2">
                           <label className="block text-xs text-[#C7C4BC] mb-1.5">
@@ -491,7 +982,6 @@ export function AdminStudioModal({
                               type="text"
                               value={newLocation}
                               onChange={(e) => setNewLocation(e.target.value)}
-                              placeholder="Kochi, Kerala"
                               className="flex-1 min-h-[42px] px-3 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
                             />
                             <input
@@ -505,7 +995,7 @@ export function AdminStudioModal({
 
                         <div>
                           <label className="block text-xs text-[#C7C4BC] mb-1.5">
-                            Photo Crop Focus
+                            Crop Focus
                           </label>
                           <select
                             value={newObjectPos}
@@ -522,7 +1012,7 @@ export function AdminStudioModal({
 
                         <div>
                           <label className="block text-xs text-[#C7C4BC] mb-1.5">
-                            Short Caption (Optional)
+                            Short Caption
                           </label>
                           <input
                             type="text"
@@ -536,21 +1026,20 @@ export function AdminStudioModal({
                         <div className="sm:col-span-2 pt-1">
                           <button
                             type="submit"
-                            disabled={isProcessing}
+                            disabled={isSaving}
                             className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
                           >
                             <Plus className="w-4 h-4" />
-                            <span>Add Photo to Gallery</span>
+                            <span>Publish Photo to Live Gallery</span>
                           </button>
                         </div>
                       </div>
                     </div>
                   </form>
 
-                  {/* Existing Gallery List */}
                   <div className="space-y-3">
                     <h3 className="font-serif text-2xl text-[#F5F4F0]">
-                      Current Gallery ({content.gallery.length})
+                      Live Gallery ({content.gallery.length})
                     </h3>
                     <div className="divide-y divide-white/[0.08] border border-white/[0.08] rounded-xl overflow-hidden bg-[#101015]">
                       {content.gallery.map((item, idx) => (
@@ -569,18 +1058,9 @@ export function AdminStudioModal({
                             <p className="text-xs text-[#D8B26E]">
                               {item.categoryLabel} · {item.location} · {item.year}
                             </p>
-                            <input
-                              type="text"
-                              value={item.title}
-                              onChange={(e) => {
-                                const nextGallery = content.gallery.map((g) =>
-                                  g.id === item.id ? { ...g, title: e.target.value } : g
-                                );
-                                void onUpdateContent({ ...content, gallery: nextGallery });
-                              }}
-                              aria-label="Edit photo title"
-                              className="mt-1 w-full bg-transparent text-base font-serif text-[#F5F4F0] border-b border-transparent hover:border-white/20 focus:border-[#D8B26E] focus:outline-none py-0.5"
-                            />
+                            <p className="mt-1 font-serif text-lg text-[#F5F4F0] truncate">
+                              {item.title}
+                            </p>
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
@@ -589,7 +1069,8 @@ export function AdminStudioModal({
                               <span>Replace</span>
                               <input
                                 type="file"
-                                accept="image/*"
+                                accept="image/jpeg,image/png,image/webp"
+                                disabled={isSaving}
                                 onChange={(e) => handleReplaceGalleryPhoto(item.id, e)}
                                 className="sr-only"
                               />
@@ -598,7 +1079,7 @@ export function AdminStudioModal({
                             <button
                               type="button"
                               onClick={() => handleMoveGalleryItem(idx, -1)}
-                              disabled={idx === 0}
+                              disabled={idx === 0 || isSaving}
                               aria-label="Move photo up"
                               className="w-9 h-9 rounded-lg border border-white/10 text-[#C7C4BC] hover:text-[#F5F4F0] hover:bg-white/5 disabled:opacity-30 flex items-center justify-center cursor-pointer"
                             >
@@ -608,7 +1089,7 @@ export function AdminStudioModal({
                             <button
                               type="button"
                               onClick={() => handleMoveGalleryItem(idx, 1)}
-                              disabled={idx === content.gallery.length - 1}
+                              disabled={idx === content.gallery.length - 1 || isSaving}
                               aria-label="Move photo down"
                               className="w-9 h-9 rounded-lg border border-white/10 text-[#C7C4BC] hover:text-[#F5F4F0] hover:bg-white/5 disabled:opacity-30 flex items-center justify-center cursor-pointer"
                             >
@@ -618,6 +1099,7 @@ export function AdminStudioModal({
                             <button
                               type="button"
                               onClick={() => handleDeleteGalleryItem(item.id)}
+                              disabled={isSaving}
                               aria-label="Delete photograph"
                               className="w-9 h-9 rounded-lg border border-white/10 text-[#E6A0A0] hover:bg-[#3A1919] flex items-center justify-center cursor-pointer"
                             >
@@ -631,7 +1113,7 @@ export function AdminStudioModal({
                 </div>
               )}
 
-              {/* TAB 2: SERVICES COVER PHOTOS & TEXT */}
+              {/* TAB 2: SERVICES */}
               {activeTab === 'services' && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   <div className="lg:col-span-4 space-y-2">
@@ -661,38 +1143,35 @@ export function AdminStudioModal({
                     ))}
                   </div>
 
-                  <div className="lg:col-span-8 p-5 sm:p-6 rounded-xl bg-[#111116] border border-white/[0.09] space-y-5">
+                  <form
+                    onSubmit={handleSaveServiceDetails}
+                    className="lg:col-span-8 p-5 sm:p-6 rounded-xl bg-[#111116] border border-white/[0.09] space-y-5"
+                  >
                     <div className="aspect-[16/9] rounded-xl overflow-hidden bg-[#070709] border border-white/10">
                       <img
-                        src={activeService.image}
-                        alt={activeService.imageAlt}
+                        src={serviceImageUrl}
+                        alt={serviceTagline}
                         className="w-full h-full object-cover"
-                        style={{ objectPosition: activeService.objectPosition ?? 'center center' }}
+                        style={{ objectPosition: serviceObjectPos }}
                       />
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
                       <label className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 text-xs sm:text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] rounded-lg cursor-pointer transition-colors">
                         <Upload className="w-4 h-4" />
-                        <span>Upload New Photo</span>
+                        <span>{isSaving ? 'Uploading...' : 'Upload New Photo'}</span>
                         <input
                           type="file"
-                          accept="image/*"
-                          onChange={(e) => handleServiceFileUpload(activeService.id, e)}
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={isSaving}
+                          onChange={handleServiceUpload}
                           className="sr-only"
                         />
                       </label>
 
                       <select
-                        value={activeService.objectPosition ?? 'center center'}
-                        onChange={(e) => {
-                          const nextServices = content.services.map((s) =>
-                            s.id === activeService.id
-                              ? { ...s, objectPosition: e.target.value }
-                              : s
-                          );
-                          void onUpdateContent({ ...content, services: nextServices });
-                        }}
+                        value={serviceObjectPos}
+                        onChange={(e) => setServiceObjectPos(e.target.value)}
                         aria-label="Service photo framing"
                         className="min-h-[42px] px-3.5 py-2 text-xs sm:text-sm rounded-lg bg-[#070709] border border-white/15 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
                       >
@@ -706,36 +1185,21 @@ export function AdminStudioModal({
 
                     <div className="space-y-4">
                       <div>
-                        <label className="block text-xs text-[#C7C4BC] mb-1.5">
-                          Or Paste Direct Image URL
-                        </label>
+                        <label className="block text-xs text-[#C7C4BC] mb-1.5">Image URL</label>
                         <input
                           type="url"
-                          value={activeService.image.startsWith('data:') ? '' : activeService.image}
-                          onChange={(e) => {
-                            const nextServices = content.services.map((s) =>
-                              s.id === activeService.id ? { ...s, image: e.target.value } : s
-                            );
-                            void onUpdateContent({ ...content, services: nextServices });
-                          }}
-                          placeholder="https://..."
+                          value={serviceImageUrl}
+                          onChange={(e) => setServiceImageUrl(e.target.value)}
                           className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs text-[#C7C4BC] mb-1.5">
-                          Service Tagline
-                        </label>
+                        <label className="block text-xs text-[#C7C4BC] mb-1.5">Tagline</label>
                         <input
                           type="text"
-                          value={activeService.tagline}
-                          onChange={(e) => {
-                            const nextServices = content.services.map((s) =>
-                              s.id === activeService.id ? { ...s, tagline: e.target.value } : s
-                            );
-                            void onUpdateContent({ ...content, services: nextServices });
-                          }}
+                          value={serviceTagline}
+                          onChange={(e) => setServiceTagline(e.target.value)}
                           className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
                         />
                       </div>
@@ -744,53 +1208,56 @@ export function AdminStudioModal({
                         <label className="block text-xs text-[#C7C4BC] mb-1.5">Description</label>
                         <textarea
                           rows={3}
-                          value={activeService.description}
-                          onChange={(e) => {
-                            const nextServices = content.services.map((s) =>
-                              s.id === activeService.id
-                                ? { ...s, description: e.target.value }
-                                : s
-                            );
-                            void onUpdateContent({ ...content, services: nextServices });
-                          }}
+                          value={serviceDescription}
+                          onChange={(e) => setServiceDescription(e.target.value)}
                           className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
                         />
                       </div>
+
+                      <button
+                        type="submit"
+                        disabled={isSaving}
+                        className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Check className="w-4 h-4" />
+                        <span>Save &amp; Sync Service</span>
+                      </button>
                     </div>
-                  </div>
+                  </form>
                 </div>
               )}
 
               {/* TAB 3: HERO BANNER */}
               {activeTab === 'hero' && (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <form
+                  onSubmit={handleSaveHeroDetails}
+                  className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+                >
                   <div className="lg:col-span-6 space-y-4">
                     <div className="aspect-[4/3] rounded-xl overflow-hidden border border-white/10 bg-[#070709]">
                       <img
-                        src={content.hero.image}
-                        alt={content.hero.imageAlt}
+                        src={heroDraft.image}
+                        alt={heroDraft.imageAlt}
                         className="w-full h-full object-cover"
-                        style={{ objectPosition: content.hero.objectPosition }}
+                        style={{ objectPosition: heroDraft.objectPosition }}
                       />
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <label className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] rounded-lg cursor-pointer transition-colors">
                         <Upload className="w-4 h-4" />
-                        <span>Upload Hero Photograph</span>
+                        <span>{isSaving ? 'Uploading...' : 'Upload Hero Photo'}</span>
                         <input
                           type="file"
-                          accept="image/*"
-                          onChange={handleHeroFileUpload}
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={isSaving}
+                          onChange={handleHeroUpload}
                           className="sr-only"
                         />
                       </label>
                       <select
-                        value={content.hero.objectPosition}
+                        value={heroDraft.objectPosition}
                         onChange={(e) =>
-                          void onUpdateContent({
-                            ...content,
-                            hero: { ...content.hero, objectPosition: e.target.value },
-                          })
+                          setHeroDraft({ ...heroDraft, objectPosition: e.target.value })
                         }
                         aria-label="Hero focal point"
                         className="min-h-[42px] px-3.5 py-2 text-sm rounded-lg bg-[#070709] border border-white/15 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
@@ -811,12 +1278,9 @@ export function AdminStudioModal({
                       </label>
                       <input
                         type="text"
-                        value={content.hero.featuredLabel}
+                        value={heroDraft.featuredLabel}
                         onChange={(e) =>
-                          void onUpdateContent({
-                            ...content,
-                            hero: { ...content.hero, featuredLabel: e.target.value },
-                          })
+                          setHeroDraft({ ...heroDraft, featuredLabel: e.target.value })
                         }
                         className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
                       />
@@ -828,138 +1292,82 @@ export function AdminStudioModal({
                       </label>
                       <input
                         type="text"
-                        value={content.hero.featuredTitle}
+                        value={heroDraft.featuredTitle}
                         onChange={(e) =>
-                          void onUpdateContent({
-                            ...content,
-                            hero: { ...content.hero, featuredTitle: e.target.value },
-                          })
+                          setHeroDraft({ ...heroDraft, featuredTitle: e.target.value })
                         }
                         className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs text-[#C7C4BC] mb-1.5">
-                        Or Paste Image URL
-                      </label>
+                      <label className="block text-xs text-[#C7C4BC] mb-1.5">Image URL</label>
                       <input
                         type="url"
-                        value={content.hero.image.startsWith('data:') ? '' : content.hero.image}
-                        onChange={(e) =>
-                          void onUpdateContent({
-                            ...content,
-                            hero: { ...content.hero, image: e.target.value },
-                          })
-                        }
-                        placeholder="https://..."
+                        value={heroDraft.image}
+                        onChange={(e) => setHeroDraft({ ...heroDraft, image: e.target.value })}
                         className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
                       />
                     </div>
+
+                    <button
+                      type="submit"
+                      disabled={isSaving}
+                      className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>Save &amp; Sync Hero</span>
+                    </button>
                   </div>
-                </div>
+                </form>
               )}
 
-              {/* TAB 4: PUBLISH LIVE TO VERCEL & SETTINGS */}
-              {activeTab === 'publish' && (
+              {/* TAB 4: SECURITY & 2FA */}
+              {activeTab === 'security' && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="p-6 rounded-xl bg-[#111116] border border-white/[0.09] space-y-4">
-                    <h3 className="font-serif text-2xl text-[#F5F4F0]">
-                      Publish Changes to All Visitors
-                    </h3>
-                    <p className="text-sm text-[#B8B5AD] leading-relaxed">
-                      Edits you make here save immediately in your browser so you can preview them.
-                      To make your new photos live for everyone visiting your Vercel website:
-                    </p>
-                    <ol className="space-y-2.5 text-sm text-[#E5E3DC] list-decimal list-inside">
-                      <li>
-                        Click <span className="text-[#D8B26E] font-medium">Download studio-content.json</span> below.
-                      </li>
-                      <li>
-                        Upload or replace that file inside your GitHub repo at{' '}
-                        <code className="font-mono text-xs text-[#D8B26E] bg-black/50 px-1.5 py-0.5 rounded">
-                          public/studio-content.json
-                        </code>
-                        .
-                      </li>
-                      <li>Vercel automatically deploys the updated photography within 30 seconds.</li>
-                    </ol>
-
-                    <div className="pt-2 flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          downloadStudioConfigJson(content);
-                          flashStatus('Downloaded studio-content.json');
-                        }}
-                        className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] rounded-lg transition-colors cursor-pointer"
-                      >
-                        <Download className="w-4 h-4" />
-                        <span>Download studio-content.json</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => importInputRef.current?.click()}
-                        className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-sm font-medium text-[#E5E3DC] bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <Upload className="w-4 h-4" />
-                        <span>Import JSON Backup</span>
-                      </button>
-                      <input
-                        ref={importInputRef}
-                        type="file"
-                        accept="application/json"
-                        onChange={handleImportJson}
-                        className="sr-only"
-                      />
+                    <div className="flex items-center gap-2.5 text-[#D8B26E]">
+                      <ShieldCheck className="w-5 h-5" />
+                      <h3 className="font-serif text-2xl text-[#F5F4F0]">
+                        Authenticator App Protection
+                      </h3>
                     </div>
+                    <p className="text-sm text-[#B8B5AD] leading-relaxed">
+                      Your Supabase database and image storage bucket enforce 2FA verification
+                      server-side. Only <span className="text-[#F5F4F0]">{signedInEmail}</span>{' '}
+                      with an active 6-digit Authenticator session can modify photos.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={handleRelinkAuthenticator}
+                      className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 text-xs sm:text-sm font-medium text-[#E5E3DC] bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <KeyRound className="w-4 h-4 text-[#D8B26E]" />
+                      <span>Switch / Re-Link Authenticator App</span>
+                    </button>
                   </div>
 
-                  <div className="p-6 rounded-xl bg-[#111116] border border-white/[0.09] space-y-6">
-                    <form onSubmit={handleSaveNewPin} className="space-y-3">
-                      <h3 className="font-serif text-2xl text-[#F5F4F0]">Change Admin Passcode</h3>
-                      <p className="text-xs text-[#9C9A93]">
-                        Update the quick-access passcode for Studio Admin on this device.
-                      </p>
-                      <div className="flex gap-2">
-                        <input
-                          type="password"
-                          value={newPinValue}
-                          onChange={(e) => setNewPinValue(e.target.value)}
-                          placeholder="New passcode (min 4 chars)"
-                          className="flex-1 min-h-[42px] px-3.5 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
-                        />
-                        <button
-                          type="submit"
-                          className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 text-sm font-medium text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] rounded-lg transition-colors cursor-pointer"
-                        >
-                          <Check className="w-4 h-4" />
-                          <span>Save</span>
-                        </button>
-                      </div>
-                    </form>
-
-                    <div className="pt-5 border-t border-white/[0.08] space-y-3">
-                      <h4 className="text-sm font-semibold text-[#F5F4F0]">
-                        Restore Original Photos
-                      </h4>
-                      <p className="text-xs text-[#9C9A93] leading-relaxed">
-                        Clear local edits in this browser and return to the original published
-                        photography set.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await onResetDefaults();
-                          flashStatus('Restored default photography.');
-                        }}
-                        className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 text-xs sm:text-sm font-medium text-[#F4A6A6] bg-[#281515] hover:bg-[#3A1B1B] border border-[#F4A6A6]/25 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <RotateCcw className="w-4 h-4" />
-                        <span>Reset Local Edits</span>
-                      </button>
-                    </div>
+                  <div className="p-6 rounded-xl bg-[#111116] border border-white/[0.09] space-y-4">
+                    <h3 className="font-serif text-2xl text-[#F5F4F0]">Restore Default Media</h3>
+                    <p className="text-sm text-[#B8B5AD] leading-relaxed">
+                      Reset the live database back to the original Deer Stories photography set
+                      across all devices.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={() =>
+                        void commitContent(
+                          DEFAULT_STUDIO_CONTENT,
+                          'Restored default photography across all devices.'
+                        )
+                      }
+                      className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 text-xs sm:text-sm font-medium text-[#F4A6A6] bg-[#281515] hover:bg-[#3A1B1B] border border-[#F4A6A6]/25 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      <span>Reset Live Database to Defaults</span>
+                    </button>
                   </div>
                 </div>
               )}
