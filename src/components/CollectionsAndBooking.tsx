@@ -102,12 +102,12 @@ export function CollectionsAndBooking({
           </p>
         </div>
 
-        {/* 3 Collection Tiers */}
-        <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* 3 Collection Tiers: Horizontal Swipeable Snap Row on Mobile, 3-Column Grid on Desktop */}
+        <div className="mt-8 sm:mt-10 flex flex-nowrap overflow-x-auto snap-x snap-mandatory no-scrollbar gap-4 -mx-6 px-6 sm:-mx-10 sm:px-10 pb-2 lg:mx-0 lg:px-0 lg:pb-0 lg:overflow-visible lg:grid lg:grid-cols-3 lg:gap-6">
           {COLLECTIONS.map((tier) => (
             <div
               key={tier.id}
-              className={`rounded-2xl p-6 sm:p-8 flex flex-col justify-between border transition-colors ${
+              className={`w-[84vw] max-w-[360px] shrink-0 snap-center lg:w-auto lg:max-w-none lg:shrink rounded-2xl p-6 sm:p-8 flex flex-col justify-between border transition-colors ${
                 tier.featured
                   ? 'bg-[#131318] border-[#D8B26E]/60'
                   : 'bg-[#101014] border-white/[0.08]'

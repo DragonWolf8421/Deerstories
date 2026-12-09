@@ -409,22 +409,6 @@ export const CLIENT_TESTIMONIALS: ClientTestimonial[] = [
 
 export const COLLECTIONS: CollectionTier[] = [
   {
-    id: 'intimate-milestones',
-    name: 'Intimate Milestones',
-    subtitle: 'Betrothal · Baby Shower · Baby Shoot · Editorial',
-    idealFor: 'Half-day ceremonies, maternity, newborn, and model or couple sessions.',
-    priceGuide: 'Custom Tailored',
-    duration: '3 – 5 Hours Coverage',
-    defaultService: 'betrothal',
-    includes: [
-      '1 Lead Candid Photographer + 1 Traditional / Assist',
-      'Curated Color-Graded High-Res Stills Gallery',
-      '60–90 Second Cinematic Highlight Reel Option',
-      '48-Hour First Sneak-Peek Delivery',
-      'Optional Handcrafted Fine-Art Keepsake Album',
-    ],
-  },
-  {
     id: 'signature-wedding',
     name: 'Signature Wedding',
     subtitle: 'Wedding Eve + Main Wedding Day',
@@ -439,6 +423,22 @@ export const COLLECTIONS: CollectionTier[] = [
       '3-Minute Signature Wedding Teaser + Full Feature Film',
       'Bespoke Handbound Linen Wedding Album (40 Spreads)',
       'Complimentary Mini Couple Portrait Session',
+    ],
+  },
+  {
+    id: 'intimate-milestones',
+    name: 'Intimate Milestones',
+    subtitle: 'Betrothal · Baby Shower · Baby Shoot · Editorial',
+    idealFor: 'Half-day ceremonies, maternity, newborn, and model or couple sessions.',
+    priceGuide: 'Custom Tailored',
+    duration: '3 – 5 Hours Coverage',
+    defaultService: 'betrothal',
+    includes: [
+      '1 Lead Candid Photographer + 1 Traditional / Assist',
+      'Curated Color-Graded High-Res Stills Gallery',
+      '60–90 Second Cinematic Highlight Reel Option',
+      '48-Hour First Sneak-Peek Delivery',
+      'Optional Handcrafted Fine-Art Keepsake Album',
     ],
   },
   {
