@@ -103,7 +103,7 @@ export const SERVICES: ServiceOffering[] = [
       'From dawn temple muhurthams and church vows to heritage nalukettu courtyards and coastal destination celebrations, we document every glance, blessing, and tear without interrupting the natural flow of your day.',
     image: '/src/assets/images/kerala_wedding_hero_1796748334011.jpg',
     imageAlt: 'Kerala bride in ivory gold kasavu saree and groom laughing beneath carved wooden courtyard arches',
-    objectPosition: 'center 25%',
+    objectPosition: 'center 20%',
     coverageWindow: 'Full-Day & Multi-Day Coverage',
     locationNote: 'Kochi · Trivandrum · Thrissur · Calicut · Destinations',
     deliverables: [
@@ -124,7 +124,7 @@ export const SERVICES: ServiceOffering[] = [
       'Intimate, light-filled storytelling crafted around your ring exchange, family blessings, and couple portraiture. We focus on subtle textures—handwoven silk, fresh jasmine, and genuine emotion shared between both families.',
     image: '/src/assets/images/betrothal_engagement_moment_1796748335526.jpg',
     imageAlt: 'South Indian couple exchanging diamond rings during an intimate candlelit Kerala betrothal ceremony',
-    objectPosition: 'center 28%',
+    objectPosition: 'center 20%',
     coverageWindow: 'Half-Day & Full Ceremony',
     locationNote: 'Intimate Homes · Boutique Halls · Heritage Venues',
     deliverables: [
@@ -145,7 +145,7 @@ export const SERVICES: ServiceOffering[] = [
       'Low-light atmospheric photography and kinetic cinema built for evening energy. We capture warm fairy-lit courtyards, live music, spontaneous dance floors, and cherished family toasts with rich film-grade color.',
     image: '/src/assets/images/wedding_eve_celebration_1796748337024.jpg',
     imageAlt: 'Kerala couple dancing joyfully under warm overhead fairy lights and brass oil lamps at their wedding eve',
-    objectPosition: 'center 30%',
+    objectPosition: 'center 20%',
     coverageWindow: 'Twilight to Late Evening',
     locationNote: 'Courtyards · Backwater Resorts · Garden Venues',
     deliverables: [
@@ -166,7 +166,7 @@ export const SERVICES: ServiceOffering[] = [
       'Graceful, unhurried coverage honoring a new chapter. Whether it is a traditional Kerala seemantham surrounded by elders or a modern sunlit baby shower and outdoor maternity session, we preserve warmth with natural elegance.',
     image: '/src/assets/images/baby_shower_maternity_1796748334517.jpg',
     imageAlt: 'Radiant South Indian expectant mother in ivory kasavu saree on a sunlit Kerala heritage verandah for her baby shower',
-    objectPosition: 'center 22%',
+    objectPosition: 'center 20%',
     coverageWindow: '2 to 5 Hours Relaxed Pacing',
     locationNote: 'Family Homes · Sunlit Verandahs · Nature Estates',
     deliverables: [
@@ -233,7 +233,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
       'Captured in late-afternoon monsoon-cleared gold beneath 140-year-old carved teak pillars, honoring classic Kerala kasavu craft with unscripted documentary intimacy.',
     image: '/src/assets/images/kerala_wedding_hero_1796748334011.jpg',
     imageAlt: 'Devika and Arjun sharing a candid laugh in a traditional Kerala nalukettu courtyard',
-    objectPosition: 'center 25%',
+    objectPosition: 'center 20%',
     spanClass: 'lg:col-span-7',
     aspectClass: 'aspect-[4/3]',
     exif: {
@@ -277,7 +277,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
       'Warm brass nilavilakku glow and white orchid arrangements framed an unhurried morning betrothal surrounded by close family.',
     image: '/src/assets/images/betrothal_engagement_moment_1796748335526.jpg',
     imageAlt: 'Ananya and Rohith exchanging engagement rings during their Kerala betrothal ceremony',
-    objectPosition: 'center 25%',
+    objectPosition: 'center 20%',
     spanClass: 'lg:col-span-4',
     aspectClass: 'aspect-[4/3]',
     exif: {
@@ -299,7 +299,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
       'Tungsten fairy lights reflected across wet stone pavers as both families gathered for music, blessings, and a spontaneous first dance.',
     image: '/src/assets/images/wedding_eve_celebration_1796748337024.jpg',
     imageAlt: 'Nikhila and Pranav dancing beneath fairy lights during their Kumarakom wedding eve',
-    objectPosition: 'center 25%',
+    objectPosition: 'center 20%',
     spanClass: 'lg:col-span-4',
     aspectClass: 'aspect-[4/3]',
     exif: {

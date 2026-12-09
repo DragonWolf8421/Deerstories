@@ -67,9 +67,9 @@ export function PortfolioGallery({ items, onInquireStyle }: PortfolioGalleryProp
   };
 
   return (
-    <section id="gallery" className="pt-14 md:pt-20 pb-8 md:pb-12 bg-[#070709]">
-      {/* Minimal Header + Interactive Category Filter */}
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 mb-6 sm:mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+    <section id="gallery" className="pt-8 sm:pt-12 md:pt-16 pb-4 sm:pb-8 md:pb-10 bg-[#070709]">
+      {/* Minimal Header + Single-Row Horizontal Scrollable Category Filter */}
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 mb-4 sm:mb-7 flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4">
         <h2 className="font-serif font-normal text-3xl sm:text-4xl leading-[1.1] text-[#F5F4F0]">
           Selected Works
         </h2>
@@ -77,7 +77,7 @@ export function PortfolioGallery({ items, onInquireStyle }: PortfolioGalleryProp
         <div
           role="group"
           aria-label="Filter gallery by event category"
-          className="flex flex-wrap items-center gap-1"
+          className="flex flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0 pb-1 lg:pb-0"
         >
           {FILTER_TABS.map((tab) => {
             const isActive = activeFilter === tab.id;
@@ -152,6 +152,13 @@ export function PortfolioGallery({ items, onInquireStyle }: PortfolioGalleryProp
               }
             }
 
+            const isPortraitOrCouple = item.category !== 'baby-shoots';
+            const resolvedPosition = isPortraitOrCouple
+              ? item.objectPosition === 'center 15%' || item.objectPosition === 'center 18%'
+                ? item.objectPosition
+                : 'center 20%'
+              : item.objectPosition || 'center 40%';
+
             return (
               <button
                 key={item.id}
@@ -164,9 +171,11 @@ export function PortfolioGallery({ items, onInquireStyle }: PortfolioGalleryProp
                   src={item.image}
                   alt={item.imageAlt}
                   fallbackTitle={item.title}
-                  objectPosition={item.objectPosition}
+                  objectPosition={resolvedPosition}
                   className="w-full h-full"
-                  imgClassName="group-hover:scale-[1.03] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  imgClassName={`${
+                    isPortraitOrCouple ? 'object-top' : ''
+                  } group-hover:scale-[1.03] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]`}
                 />
 
                 {/* Hover-Only Subtle Title Reveal */}

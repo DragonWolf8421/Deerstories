@@ -12,10 +12,17 @@ export function ServicesShowcase({ services, onSelectServiceForBooking }: Servic
   const [activeId, setActiveId] = useState<ServiceCategoryId>('weddings');
   const activeService = services.find((s) => s.id === activeId) ?? services[0];
 
+  const isPortraitOrCouple = activeService.id !== 'baby-shoots';
+  const resolvedServicePosition = isPortraitOrCouple
+    ? activeService.objectPosition === 'center 15%' || activeService.objectPosition === 'center 18%'
+      ? activeService.objectPosition
+      : 'center 20%'
+    : activeService.objectPosition || 'center 40%';
+
   return (
-    <section id="services" className="py-16 md:py-24 border-t border-white/[0.08] bg-[#070709]">
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
-        <div className="flex items-end justify-between gap-6 mb-8">
+    <section id="services" className="py-8 sm:py-14 md:py-20 border-t border-white/[0.08] bg-[#070709]">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14">
+        <div className="flex items-end justify-between gap-4 mb-5 sm:mb-7">
           <h2 className="font-serif font-normal text-3xl sm:text-4xl leading-[1.1] text-[#F5F4F0]">
             Services
           </h2>
@@ -25,7 +32,7 @@ export function ServicesShowcase({ services, onSelectServiceForBooking }: Servic
         </div>
 
         {/* Image-Dominant Split: Compact Index + Large Full-Height Photograph */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-stretch">
           {/* Minimal 6-Service Selector List */}
           <div
             role="tablist"
@@ -41,7 +48,7 @@ export function ServicesShowcase({ services, onSelectServiceForBooking }: Servic
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setActiveId(service.id)}
-                  className={`group w-full text-left py-4 sm:py-5 px-3 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E] ${
+                  className={`group w-full text-left py-3.5 sm:py-5 px-3 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E] ${
                     isSelected ? 'bg-[#111115]' : 'hover:bg-white/[0.025]'
                   }`}
                 >
@@ -82,7 +89,7 @@ export function ServicesShowcase({ services, onSelectServiceForBooking }: Servic
           <div
             role="tabpanel"
             aria-label={activeService.title}
-            className="lg:col-span-8 relative min-h-[420px] sm:min-h-[520px] lg:min-h-[580px] overflow-hidden bg-[#0E0E12] flex flex-col justify-end"
+            className="lg:col-span-8 relative min-h-[340px] sm:min-h-[480px] lg:min-h-[580px] overflow-hidden bg-[#0E0E12] flex flex-col justify-end"
           >
             <div className="absolute inset-0">
               <MediaFrame
@@ -90,8 +97,9 @@ export function ServicesShowcase({ services, onSelectServiceForBooking }: Servic
                 src={activeService.image}
                 alt={activeService.imageAlt}
                 fallbackTitle={activeService.title}
-                objectPosition={activeService.objectPosition}
+                objectPosition={resolvedServicePosition}
                 className="w-full h-full"
+                imgClassName={isPortraitOrCouple ? 'object-top' : ''}
               />
             </div>
             <div
@@ -99,7 +107,7 @@ export function ServicesShowcase({ services, onSelectServiceForBooking }: Servic
               className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"
             />
 
-            <div className="relative z-10 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+            <div className="relative z-10 p-5 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-5">
               <div>
                 <p className="text-xs text-[#D8B26E] font-medium">
                   {activeService.coverageWindow} · {activeService.styles.join(' · ')}

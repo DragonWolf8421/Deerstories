@@ -56,8 +56,8 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
 
   return (
     <section id="top" className="relative w-full">
-      {/* Full-Bleed 90vh Cinematic Photography Stage */}
-      <div className="relative w-full h-[90vh] min-h-[540px] max-h-[980px] overflow-hidden bg-[#070709] flex flex-col justify-end">
+      {/* Full-Bleed Cinematic Photography Stage (75vh mobile so CTA stays above the fold, 90vh desktop) */}
+      <div className="relative w-full h-[75vh] min-h-[460px] sm:h-[90vh] sm:min-h-[540px] max-h-[980px] overflow-hidden bg-[#070709] flex flex-col justify-end">
         {/* Moving Ken Burns Photograph */}
         <div className="absolute inset-0">
           <MediaFrame
@@ -65,33 +65,49 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
             alt={heroMedia.imageAlt}
             fallbackTitle="Kerala Heritage Wedding"
             loading="eager"
-            objectPosition={heroMedia.objectPosition}
+            objectPosition={
+              heroMedia.objectPosition &&
+              heroMedia.objectPosition !== 'center 25%' &&
+              heroMedia.objectPosition !== 'center 20%'
+                ? heroMedia.objectPosition
+                : 'center 65%'
+            }
             className="w-full h-full"
             imgClassName="animate-hero-ken-burns"
           />
         </div>
 
-        {/* Minimal Lower Scrim — Keeps Center & Upper Frame Pure Photography */}
+        {/* Smooth Multi-Stop Bottom Scrim Melting Seamlessly into #070709 */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#070709]/85 via-black/15 to-black/25"
+          className="absolute inset-0 bg-[linear-gradient(to_top,#070709_0%,rgba(7,7,9,0.78)_18%,rgba(7,7,9,0.34)_40%,rgba(7,7,9,0.08)_68%,rgba(7,7,9,0.22)_100%)]"
         />
 
-        {/* Quiet Bottom Overlay: 4-Word Headline + Single Subtle CTA */}
-        <div className="relative z-10 w-full px-6 sm:px-10 lg:px-14 pb-10 sm:pb-14 lg:pb-16">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-            <h1
-              aria-label={HERO_HEADLINE}
-              className="font-serif font-normal text-[#F5F4F0] text-[clamp(2.5rem,5.8vw,5.25rem)] leading-[1.08] tracking-[-0.02em] drop-shadow-[0_2px_24px_rgba(0,0,0,0.45)] min-h-[1.15em]"
-            >
-              <span aria-hidden="true">{typedText}</span>
-              <span
-                aria-hidden="true"
-                className={`inline-block align-baseline ml-1 w-[2px] h-[0.78em] bg-[#D8B26E] translate-y-[0.06em] ${
-                  isFinishedTyping ? 'animate-caret-blink' : ''
-                }`}
-              />
-            </h1>
+        {/* Quiet Bottom Overlay: 4-Word Headline, Understated Vision Note & Single Subtle CTA */}
+        <div className="relative z-10 w-full px-5 sm:px-10 lg:px-14 pb-6 sm:pb-14 lg:pb-16">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6">
+            <div className="space-y-1.5 sm:space-y-2.5 max-w-2xl">
+              <h1
+                aria-label={HERO_HEADLINE}
+                className="font-serif font-normal text-[#F5F4F0] text-[clamp(2.25rem,5.8vw,5.25rem)] leading-[1.06] tracking-[-0.02em] drop-shadow-[0_2px_24px_rgba(0,0,0,0.45)] min-h-[1.12em]"
+              >
+                <span aria-hidden="true">{typedText}</span>
+                <span
+                  aria-hidden="true"
+                  className={`inline-block align-baseline ml-1 w-[2px] h-[0.78em] bg-[#D8B26E] translate-y-[0.06em] ${
+                    isFinishedTyping ? 'animate-caret-blink' : ''
+                  }`}
+                />
+              </h1>
+
+              <p className="text-xs sm:text-sm leading-relaxed text-[#D5D2CA] max-w-[54ch]">
+                <span className="text-[#D8B26E] font-medium">Capturing happiness in frames</span>
+                <span aria-hidden="true" className="mx-2 text-white/30">
+                  ·
+                </span>
+                <span>preserving genuine milestones and quiet emotions as they unfold.</span>
+              </p>
+            </div>
 
             <button
               type="button"
@@ -105,15 +121,18 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
         </div>
       </div>
 
-      {/* Compact Single-Line Stats Strip */}
-      <div className="w-full border-y border-white/[0.08] bg-[#070709]">
-        <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 py-3.5 flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-2 text-xs sm:text-[13px] text-[#B8B5AD]">
+      {/* Compact Stats Strip: Clean Centered 2x2 Grid on Mobile, Single-Line Strip on Desktop */}
+      <div className="w-full border-b border-white/[0.08] bg-[#070709]">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-10 lg:px-14 py-4 sm:py-3.5 grid grid-cols-2 sm:flex sm:flex-row sm:items-center sm:justify-between gap-y-4 gap-x-4 sm:gap-x-6 text-xs sm:text-[13px] text-[#B8B5AD]">
           {HERO_METRICS.map((metric, idx) => (
-            <div key={metric.label} className="inline-flex items-center gap-2 whitespace-nowrap">
-              <span className="font-mono tabular-nums font-medium text-[#F5F4F0]">
+            <div
+              key={metric.label}
+              className="flex flex-col sm:flex-row items-center justify-center text-center sm:text-left gap-0.5 sm:gap-2 whitespace-nowrap"
+            >
+              <span className="font-mono tabular-nums font-medium text-[#F5F4F0] text-sm sm:text-[13px]">
                 {metric.value}
               </span>
-              <span className="text-[#8E8C85]">{metric.label}</span>
+              <span className="text-[#8E8C85] text-[11px] sm:text-[13px]">{metric.label}</span>
               {idx < HERO_METRICS.length - 1 && (
                 <span aria-hidden="true" className="hidden lg:inline ml-4 text-white/20">
                   ·
