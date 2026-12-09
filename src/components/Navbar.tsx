@@ -23,21 +23,19 @@ export function Navbar({ onBookClick }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 bg-[#070709]/85 backdrop-blur-md border-b border-white/[0.08]">
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 h-16 md:h-[74px] flex items-center justify-between gap-8">
+      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 h-[72px] md:h-[82px] flex items-center justify-between gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
-          className="inline-flex items-center gap-2.5 text-[#F5F4F0] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E] rounded-sm"
+          aria-label="Deer Stories"
+          className="inline-flex items-center hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E] rounded-sm"
         >
           <img
             src={BRAND.logoSrc}
-            alt="Deer Stories emblem"
+            alt="Deer Stories"
             referrerPolicy="no-referrer"
-            className="w-8 h-8 object-contain mix-blend-screen shrink-0"
+            className="h-14 sm:h-16 w-auto object-contain mix-blend-screen shrink-0"
           />
-          <span className="font-serif text-2xl font-medium tracking-tight leading-none">
-            {BRAND.name}
-          </span>
         </a>
 
         {/* Zone 2: 4 Clean Single-Line Nav Links */}

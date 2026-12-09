@@ -61,6 +61,9 @@ const FOCAL_OPTIONS = [
   { label: 'Lower Focus', value: 'center 75%' },
 ];
 
+// Auto sign-out after 3.5 minutes of inactivity
+const INACTIVITY_TIMEOUT_MS = 3.5 * 60 * 1000;
+
 export function AdminStudioModal({
   open,
   onClose,
@@ -234,6 +237,65 @@ export function AdminStudioModal({
       void evaluateAuthSession();
     }
   }, [open, evaluateAuthSession]);
+
+  // Auto-logout after 3.5 minutes of user inactivity whenever an admin session is active
+  useEffect(() => {
+    if (!supabase) return;
+    const hasActiveSession =
+      authState === 'verified' ||
+      authState === 'needs_mfa_verify' ||
+      authState === 'needs_mfa_enroll';
+    if (!hasActiveSession) return;
+
+    let idleTimer: number | undefined;
+
+    const triggerIdleLogout = () => {
+      void (async () => {
+        if (supabase) {
+          await supabase.auth.signOut();
+        }
+        setSignedInEmail('');
+        setEmailInput('');
+        setPasswordInput('');
+        setTotpFactorId('');
+        setTotpQrCode('');
+        setTotpSecret('');
+        setTotpCode('');
+        setAuthState('signed_out');
+        setAuthError('Signed out automatically after inactivity.');
+      })();
+    };
+
+    const resetIdleTimer = () => {
+      if (idleTimer !== undefined) {
+        window.clearTimeout(idleTimer);
+      }
+      idleTimer = window.setTimeout(triggerIdleLogout, INACTIVITY_TIMEOUT_MS);
+    };
+
+    const activityEvents: (keyof WindowEventMap)[] = [
+      'mousemove',
+      'mousedown',
+      'keydown',
+      'touchstart',
+      'scroll',
+      'click',
+    ];
+
+    resetIdleTimer();
+    for (const evt of activityEvents) {
+      window.addEventListener(evt, resetIdleTimer, { passive: true });
+    }
+
+    return () => {
+      if (idleTimer !== undefined) {
+        window.clearTimeout(idleTimer);
+      }
+      for (const evt of activityEvents) {
+        window.removeEventListener(evt, resetIdleTimer);
+      }
+    };
+  }, [authState]);
 
   if (!open) return null;
 

@@ -7,7 +7,6 @@ interface IntroLoaderProps {
 }
 
 const LUXURY_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
-const CURTAIN_EASE: [number, number, number, number] = [0.76, 0, 0.24, 1];
 
 export function IntroLoader({ onComplete }: IntroLoaderProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -48,10 +47,10 @@ export function IntroLoader({ onComplete }: IntroLoaderProps) {
       {visible && (
         <motion.div
           key="deer-stories-intro"
-          initial={{ y: '0%' }}
+          initial={{ opacity: 1 }}
           exit={{
-            y: '-100%',
-            transition: { duration: 0.72, ease: CURTAIN_EASE },
+            opacity: 0,
+            transition: { duration: 1.25, ease: [0.22, 1, 0.36, 1] },
           }}
           onClick={dismissNow}
           role="presentation"
@@ -62,7 +61,7 @@ export function IntroLoader({ onComplete }: IntroLoaderProps) {
             aria-hidden="true"
             initial={{ opacity: 0, scale: 0.7 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.3 } }}
+            exit={{ opacity: 0, transition: { duration: 1.0, ease: [0.22, 1, 0.36, 1] } }}
             transition={{ duration: 0.9, ease: LUXURY_EASE }}
             className="pointer-events-none absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full"
             style={{
@@ -71,83 +70,41 @@ export function IntroLoader({ onComplete }: IntroLoaderProps) {
             }}
           />
 
-          {/* Center Emblem + Precision Aperture Frame */}
+          {/* Center Wordmark Reveal */}
           <motion.div
             exit={{
               opacity: 0,
-              y: -24,
-              transition: { duration: 0.38, ease: LUXURY_EASE },
+              scale: 1.02,
+              transition: { duration: 0.95, ease: [0.22, 1, 0.36, 1] },
             }}
             className="relative flex flex-col items-center"
           >
-            <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
-              {/* Thin precision aperture circle */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 128 128"
-                className="absolute inset-0 w-full h-full -rotate-90"
-              >
-                <circle
-                  cx="64"
-                  cy="64"
-                  r="60"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.08)"
-                  strokeWidth="1"
-                />
-                <motion.circle
-                  cx="64"
-                  cy="64"
-                  r="60"
-                  fill="none"
-                  stroke="#D8B26E"
-                  strokeWidth="1.25"
-                  strokeLinecap="round"
-                  initial={{ pathLength: 0, opacity: 0.4 }}
-                  animate={{ pathLength: 1, opacity: 0.9 }}
-                  transition={{ duration: 1.05, ease: LUXURY_EASE }}
-                />
-              </svg>
-
-              {/* Official Deer Stories Emblem */}
-              <motion.img
-                src={BRAND.logoSrc}
-                alt="Deer Stories"
-                referrerPolicy="no-referrer"
-                initial={{ opacity: 0, scale: 0.82, filter: 'blur(6px)' }}
-                animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-                transition={{ duration: 0.8, delay: 0.12, ease: LUXURY_EASE }}
-                className="w-16 h-16 sm:w-[74px] sm:h-[74px] object-contain mix-blend-screen"
-              />
-            </div>
+            {/* Official Deer Stories Wordmark */}
+            <motion.img
+              src={BRAND.logoSrc}
+              alt="Deer Stories"
+              referrerPolicy="no-referrer"
+              initial={{ opacity: 0, scale: 0.9, filter: 'blur(8px)' }}
+              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+              transition={{ duration: 0.9, delay: 0.1, ease: LUXURY_EASE }}
+              className="w-72 sm:w-96 md:w-[420px] h-auto object-contain mix-blend-screen"
+            />
 
             {/* Expanding Minimalist Hairline */}
             <motion.div
               aria-hidden="true"
               initial={{ scaleX: 0, opacity: 0 }}
               animate={{ scaleX: 1, opacity: 1 }}
-              transition={{ duration: 0.7, delay: 0.45, ease: LUXURY_EASE }}
-              className="mt-7 w-24 h-px bg-gradient-to-r from-transparent via-[#D8B26E]/80 to-transparent origin-center"
+              transition={{ duration: 0.75, delay: 0.48, ease: LUXURY_EASE }}
+              className="mt-6 w-28 h-px bg-gradient-to-r from-transparent via-[#D8B26E]/80 to-transparent origin-center"
             />
 
-            {/* Masked Wordmark Reveal */}
-            <div className="mt-5 overflow-hidden">
-              <motion.p
-                initial={{ y: '100%', opacity: 0 }}
-                animate={{ y: '0%', opacity: 1 }}
-                transition={{ duration: 0.7, delay: 0.52, ease: LUXURY_EASE }}
-                className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#F5F4F0]"
-              >
-                {BRAND.name}
-              </motion.p>
-            </div>
-
             {/* Subtle Tagline Reveal */}
-            <div className="mt-2 overflow-hidden">
+            <div className="mt-4 overflow-hidden">
               <motion.p
                 initial={{ y: '100%', opacity: 0 }}
                 animate={{ y: '0%', opacity: 1 }}
-                transition={{ duration: 0.65, delay: 0.72, ease: LUXURY_EASE }}
+                transition={{ duration: 0.65, delay: 0.68, ease: LUXURY_EASE }}
                 className="font-serif italic text-base sm:text-lg text-[#B8B5AD]"
               >
                 &ldquo;{BRAND.tagline}&rdquo;

@@ -77,7 +77,7 @@ export const BRAND = {
   instagramUrl: 'https://www.instagram.com/deerstories_/',
   tagline: 'For the dearest stories',
   location: 'Kerala, India',
-  logoSrc: '/assets/aistudio/image_7b55be67.png',
+  logoSrc: '/assets/aistudio/Deer_wht-01_2b393d66.png',
   phones: [
     { display: '+91 88484 59319', raw: '918848459319', short: '8848459319' },
     { display: '+91 62825 68826', raw: '916282568826', short: '6282568826' },

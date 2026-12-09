@@ -11,14 +11,13 @@ export function Footer({ onOpenAdmin }: FooterProps) {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/[0.08]">
           {/* Brand Identity */}
           <div className="md:col-span-5">
-            <a href="#top" className="inline-flex items-center gap-2.5 text-[#F5F4F0]">
+            <a href="#top" aria-label="Deer Stories" className="inline-flex items-center -ml-2">
               <img
                 src={BRAND.logoSrc}
-                alt="Deer Stories emblem"
+                alt="Deer Stories"
                 referrerPolicy="no-referrer"
-                className="w-8 h-8 object-contain mix-blend-screen"
+                className="h-16 sm:h-20 w-auto object-contain mix-blend-screen"
               />
-              <span className="font-serif text-2xl font-medium tracking-tight">{BRAND.name}</span>
             </a>
             <p className="mt-3 font-serif italic text-lg text-[#C7C4BC]">
               &ldquo;{BRAND.tagline}&rdquo;
