@@ -146,12 +146,12 @@
 }
 
 .skeleton-shimmer {
-  background-color: #0a0a0d;
+  background-color: #070709;
   background-image: linear-gradient(
     110deg,
-    #0a0a0d 8%,
-    #141419 24%,
-    #0a0a0d 40%
+    #070709 8%,
+    #121217 24%,
+    #070709 40%
   );
   background-size: 200% 100%;
   animation: obsidian-shimmer 2.1s ease-in-out infinite;

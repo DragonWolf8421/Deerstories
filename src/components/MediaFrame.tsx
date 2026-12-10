@@ -50,11 +50,11 @@ export function MediaFrame({
   }
 
   return (
-    <div className={`relative overflow-hidden bg-[#0A0A0D] ${className}`}>
+    <div className={`relative overflow-hidden bg-[#070709] ${className}`}>
       {!isLoaded && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-neutral-950 skeleton-shimmer"
+          className="absolute inset-0 bg-[#070709] skeleton-shimmer"
         />
       )}
       <img

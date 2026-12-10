@@ -61,17 +61,17 @@ export function HeroSection({
   const showStoryNote = typedCount >= Math.floor(HERO_HEADLINE.length * 0.75);
 
   return (
-    <section id="top" className="relative w-full">
+    <section id="top" className="relative w-full bg-[#070709]">
       {/* Full-Bleed Cinematic Photography Stage (75vh mobile so CTA stays above the fold, 90vh desktop) */}
-      <div className="relative w-full h-[75vh] min-h-[460px] sm:h-[90vh] sm:min-h-[540px] max-h-[980px] overflow-hidden bg-neutral-950 flex flex-col justify-between">
+      <div className="relative w-full h-[75vh] min-h-[460px] sm:h-[90vh] sm:min-h-[540px] max-h-[980px] overflow-hidden bg-[#070709] flex flex-col justify-between">
         {/* Clean Dark Skeleton Mask While Live Hero Data Is Fetching */}
         {!heroMedia || isLoading ? (
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-neutral-950 skeleton-shimmer"
+            className="absolute inset-0 bg-[#070709] skeleton-shimmer"
           />
         ) : (
-          <div className="absolute inset-0 max-md:scale-[1.15] max-md:origin-[50%_62%] md:scale-100 md:origin-center">
+          <div className="absolute inset-0 z-0 max-md:scale-[1.15] max-md:origin-[50%_62%] md:scale-100 md:origin-center">
             <MediaFrame
               src={heroMedia.image}
               alt={heroMedia.imageAlt}
@@ -95,10 +95,10 @@ export function HeroSection({
           </div>
         )}
 
-        {/* Smooth Multi-Stop Vertical Scrim (Top Vignette for Eyebrow + Seamless Melt into #070709 Below) */}
+        {/* Smooth Multi-Stop Vertical Scrim with Solid Bottom Floor Melting Seamlessly into #070709 */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(to_top,#070709_0%,rgba(7,7,9,0.84)_22%,rgba(7,7,9,0.40)_44%,rgba(7,7,9,0.08)_66%,rgba(7,7,9,0.22)_84%,rgba(7,7,9,0.52)_100%)]"
+          className="pointer-events-none absolute -inset-x-px -bottom-px top-0 z-[1] bg-[linear-gradient(to_top,#070709_0%,#070709_6%,rgba(7,7,9,0.92)_16%,rgba(7,7,9,0.62)_30%,rgba(7,7,9,0.28)_48%,rgba(7,7,9,0.06)_66%,rgba(7,7,9,0.20)_84%,rgba(7,7,9,0.50)_100%)]"
         />
 
         {/* Subtle Top-Left Eyebrow for Intentional Top-to-Bottom Balance */}
@@ -145,8 +145,8 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* Compact Stats Strip: Clean Centered 2x2 Grid on Mobile, Single-Line Strip on Desktop */}
-      <div className="w-full border-b border-white/[0.08] bg-[#070709]">
+      {/* Compact Stats Strip: Seam-Free Overlap Directly Below Hero */}
+      <div className="relative z-20 -mt-[2px] pt-[2px] w-full border-t-0 border-b border-white/[0.08] bg-[#070709]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-10 lg:px-14 py-4 sm:py-3.5 grid grid-cols-2 sm:flex sm:flex-row sm:items-center sm:justify-between gap-y-4 gap-x-4 sm:gap-x-6 text-xs sm:text-[13px] text-[#B8B5AD]">
           {HERO_METRICS.map((metric, idx) => (
             <div
