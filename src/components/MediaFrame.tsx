@@ -9,7 +9,6 @@ interface MediaFrameProps {
   imgClassName?: string;
   objectPosition?: string;
   loading?: 'eager' | 'lazy';
-  onLoaded?: () => void;
 }
 
 export function MediaFrame({
@@ -20,22 +19,19 @@ export function MediaFrame({
   imgClassName = '',
   objectPosition,
   loading = 'lazy',
-  onLoaded,
 }: MediaFrameProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
-  const onLoadedRef = useRef(onLoaded);
-  onLoadedRef.current = onLoaded;
-  const [hasError, setHasError] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [errorSrc, setErrorSrc] = useState<string | null>(null);
+
+  const isLoaded = Boolean(src) && loadedSrc === src;
+  const hasError = Boolean(src) && errorSrc === src;
 
   useEffect(() => {
-    setHasError(false);
+    if (!src) return;
     const imgEl = imgRef.current;
     if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
-      setIsLoaded(true);
-      onLoadedRef.current?.();
-    } else {
-      setIsLoaded(false);
+      setLoadedSrc(src);
     }
   }, [src]);
 
@@ -58,7 +54,7 @@ export function MediaFrame({
       {!isLoaded && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 skeleton-shimmer"
+          className="absolute inset-0 bg-neutral-950 skeleton-shimmer"
         />
       )}
       <img
@@ -66,17 +62,12 @@ export function MediaFrame({
         src={src}
         alt={alt}
         loading={loading}
+        decoding="async"
         referrerPolicy="no-referrer"
-        onLoad={() => {
-          setIsLoaded(true);
-          onLoadedRef.current?.();
-        }}
-        onError={() => {
-          setHasError(true);
-          onLoadedRef.current?.();
-        }}
+        onLoad={() => setLoadedSrc(src)}
+        onError={() => setErrorSrc(src)}
         style={objectPosition ? { objectPosition } : undefined}
-        className={`w-full h-full object-cover transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`w-full h-full object-cover transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isLoaded ? 'opacity-100' : 'opacity-0'
         } ${imgClassName}`}
       />

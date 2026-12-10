@@ -64,10 +64,18 @@ export default function App() {
       if (!active) return;
 
       if (result.status === 'ok') {
-        await preloadImageUrl(result.content.hero.image, true);
-        if (!active) return;
+        void preloadImageUrl(result.content.hero.image, true);
         writeCachedStudioContent(result.content);
-        setStudioContent(result.content);
+        setStudioContent((prev) => {
+          if (
+            prev &&
+            prev.updatedAt === result.content.updatedAt &&
+            prev.hero.image === result.content.hero.image
+          ) {
+            return prev;
+          }
+          return result.content;
+        });
         setIsLoadingMedia(false);
         return;
       }
@@ -82,12 +90,10 @@ export default function App() {
 
     const unsubscribe = subscribeToStudioContent((updated) => {
       if (!active) return;
-      void preloadImageUrl(updated.hero.image, true).then(() => {
-        if (!active) return;
-        writeCachedStudioContent(updated);
-        setStudioContent(updated);
-        setIsLoadingMedia(false);
-      });
+      void preloadImageUrl(updated.hero.image, true);
+      writeCachedStudioContent(updated);
+      setStudioContent(updated);
+      setIsLoadingMedia(false);
     });
 
     return () => {
