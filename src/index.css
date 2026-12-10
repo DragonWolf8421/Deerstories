@@ -59,6 +59,18 @@
   animation-play-state: paused;
 }
 
+.animate-testimonials-marquee {
+  display: flex;
+  width: max-content;
+  animation: editorial-marquee 68s linear infinite;
+  will-change: transform;
+}
+
+.animate-testimonials-marquee:hover,
+.animate-testimonials-marquee:focus-within {
+  animation-play-state: paused;
+}
+
 @keyframes hero-ken-burns {
   0% {
     transform: scale(1.03) translate3d(0%, 0%, 0);
@@ -130,6 +142,7 @@
   }
 
   .animate-editorial-marquee,
+  .animate-testimonials-marquee,
   .animate-hero-ken-burns,
   .animate-caret-blink,
   .animate-fade-slide-up {
