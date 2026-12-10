@@ -18,7 +18,7 @@ import {
 
 export default function App() {
   const [selectedService, setSelectedService] = useState<ServiceCategoryId | 'custom'>('weddings');
-  const [selectedCollectionName, setSelectedCollectionName] = useState<string>('Signature Wedding');
+  const [selectedCollectionName, setSelectedCollectionName] = useState<string>('Double Side Package');
   const [studioContent, setStudioContent] = useState<StudioContent>(DEFAULT_STUDIO_CONTENT);
   const [adminOpen, setAdminOpen] = useState(false);
   const [introDone, setIntroDone] = useState(false);

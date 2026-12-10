@@ -64,11 +64,15 @@ export interface CollectionTier {
   name: string;
   subtitle: string;
   idealFor: string;
-  priceGuide: string;
+  kicker: string;
   duration: string;
   featured?: boolean;
+  dashed?: boolean;
   includes: string[];
-  defaultService: ServiceCategoryId;
+  outputs?: string[];
+  complements?: string[];
+  ctaLabel: string;
+  defaultService: ServiceCategoryId | 'custom';
 }
 
 export const BRAND = {
@@ -409,52 +413,101 @@ export const CLIENT_TESTIMONIALS: ClientTestimonial[] = [
 
 export const COLLECTIONS: CollectionTier[] = [
   {
-    id: 'signature-wedding',
-    name: 'Signature Wedding',
-    subtitle: 'Wedding Eve + Main Wedding Day',
-    idealFor: 'Couples seeking complete candid, traditional, and cinematic coverage.',
-    priceGuide: 'Most Requested',
-    duration: '1.5 – 2 Days Coverage',
+    id: 'double-side-package',
+    name: 'Double Side Package',
+    subtitle: 'Complete Bride & Groom Side Coverage',
+    idealFor: 'Both families documented together across every ceremony, output, and keepsake.',
+    kicker: 'Most Requested',
+    duration: 'Bride & Groom Sides',
     featured: true,
     defaultService: 'weddings',
+    ctaLabel: 'Request Double Side Package',
     includes: [
-      'Dedicated Candid & Traditional Photography Crew',
-      'Dual-Camera 4K Cinematic Film & Audio Recording',
-      '3-Minute Signature Wedding Teaser + Full Feature Film',
-      'Bespoke Handbound Linen Wedding Album (40 Spreads)',
-      'Complimentary Mini Couple Portrait Session',
+      'Save the Date (Photo & Video)',
+      'Madhuram Vepp — Bride & Groom Sides (Photo & Video)',
+      'Engagement — Bride & Groom Sides (Photo & Video)',
+      'Wedding Day — Bride & Groom Sides (Photo & Video)',
+    ],
+    outputs: [
+      '70-leaf matte/glossy creative design album',
+      '4K highlights video & full-length high-quality video',
+      '3 reels, graded photos & all soft copies',
+    ],
+    complements: [
+      '2 mini albums',
+      '4 photo frames',
+      '2 calendars',
+      'Photo-printed box',
+      '2 printed cups',
+    ],
+  },
+  {
+    id: 'single-side-wedding',
+    name: 'Single Side Wedding',
+    subtitle: 'Bride or Groom Side · Full Celebration',
+    idealFor: 'Complete photo and 4K cinema storytelling dedicated to either the Bride or Groom side.',
+    kicker: 'Bride or Groom Side',
+    duration: 'Single Side Coverage',
+    defaultService: 'weddings',
+    ctaLabel: 'Request Single Side Wedding',
+    includes: [
+      'Save the Date (Photo & 4K Video)',
+      'Eve / Madhuram Vepp & Engagement Coverage',
+      'Wedding Day Photo & 4K Cinema Coverage',
+      'Custom Creative Design Album',
+      'Highlights Film, Full-Length Video, Reels & Graded Soft Copies',
     ],
   },
   {
     id: 'intimate-milestones',
     name: 'Intimate Milestones',
-    subtitle: 'Betrothal · Baby Shower · Baby Shoot · Editorial',
-    idealFor: 'Half-day ceremonies, maternity, newborn, and model or couple sessions.',
-    priceGuide: 'Custom Tailored',
-    duration: '3 – 5 Hours Coverage',
+    subtitle: 'Betrothal · Baby Showers · Baby Shoots · Editorial',
+    idealFor: 'Unhurried half-day sessions crafted around quiet family rituals and portraits.',
+    kicker: 'Half-Day Coverage',
+    duration: 'Half-Day Session',
     defaultService: 'betrothal',
+    ctaLabel: 'Request Intimate Milestones',
     includes: [
-      '1 Lead Candid Photographer + 1 Traditional / Assist',
-      'Curated Color-Graded High-Res Stills Gallery',
-      '60–90 Second Cinematic Highlight Reel Option',
-      '48-Hour First Sneak-Peek Delivery',
-      'Optional Handcrafted Fine-Art Keepsake Album',
+      'Half-Day Coverage for Betrothal, Baby Showers, Baby Shoots & Editorials',
+      'Graded High-Resolution Stills Gallery',
+      '48-Hour First Preview Delivery',
+      'Cinematic Highlight Reel Option',
+      'Optional Handcrafted Keepsake Album',
     ],
   },
   {
     id: 'heirloom-suite',
     name: 'Heirloom Cinema Suite',
-    subtitle: 'Betrothal · Pre-Wedding · Eve · Wedding',
-    idealFor: 'Multi-day destination & heritage celebrations across Kerala and beyond.',
-    priceGuide: 'Full Concierge',
-    duration: '3+ Days Complete Story',
+    subtitle: 'Multi-Day Destination & Heritage Celebrations',
+    idealFor: 'Full-scale cinema production and archival monographs across Kerala and destination venues.',
+    kicker: 'Full Concierge',
+    duration: 'Multi-Day Coverage',
     defaultService: 'wedding-eve',
+    ctaLabel: 'Request Heirloom Suite',
     includes: [
-      'Senior Creative Director + Full 5-Member Production Unit',
-      'Destination Save-the-Date Editorial & Motion Film',
-      'Drone Aerials + Multi-Track Ceremony Sound Mastering',
-      '2 Parent Albums + Flagship Lay-Flat Linen Monograph',
-      'Priority Express Preview & Lifetime Archival Cloud Vault',
+      'Senior Creative Direction & Dedicated Multi-Camera Crew',
+      'Drone Aerials & Multi-Track Ceremony Audio Mastering',
+      'Flagship Lay-Flat Linen Monograph',
+      '2 Parent Albums & Destination Story Film',
+      'Priority Express Preview & Lifetime Cloud Vault',
+    ],
+  },
+  {
+    id: 'bespoke-custom',
+    name: 'Bespoke / Custom Collection',
+    subtitle: 'Crafted Around Your Exact Celebration',
+    idealFor:
+      'Build a custom combination of events, coverage days, cinema rigs, albums, and keepsakes tailored entirely around your wishes.',
+    kicker: 'Tailored to Your Wishes',
+    duration: 'Flexible Scope',
+    dashed: true,
+    defaultService: 'custom',
+    ctaLabel: 'Customize Your Package',
+    includes: [
+      'Choose Any Mix of Events & Coverage Days',
+      'Tailored Candid, Traditional & Cinema Crew Size',
+      'Custom Album Formats, Reels & Keepsake Add-Ons',
+      'Personalized Timeline & Venue Planning Support',
     ],
   },
 ];

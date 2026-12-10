@@ -102,58 +102,111 @@ export function CollectionsAndBooking({
           </p>
         </div>
 
-        {/* 3 Collection Tiers: Horizontal Swipeable Snap Row on Mobile, 3-Column Grid on Desktop */}
-        <div className="mt-8 sm:mt-10 flex flex-nowrap overflow-x-auto snap-x snap-mandatory no-scrollbar gap-4 -mx-6 px-6 sm:-mx-10 sm:px-10 pb-2 lg:mx-0 lg:px-0 lg:pb-0 lg:overflow-visible lg:grid lg:grid-cols-3 lg:gap-6">
-          {COLLECTIONS.map((tier) => (
-            <div
-              key={tier.id}
-              className={`w-[84vw] max-w-[360px] shrink-0 snap-center lg:w-auto lg:max-w-none lg:shrink rounded-2xl p-6 sm:p-8 flex flex-col justify-between border transition-colors ${
-                tier.featured
-                  ? 'bg-[#131318] border-[#D8B26E]/60'
-                  : 'bg-[#101014] border-white/[0.08]'
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between gap-3 text-xs">
-                  <span className={tier.featured ? 'text-[#D8B26E] font-medium' : 'text-[#9C9A93]'}>
-                    {tier.priceGuide}
-                  </span>
-                  <span className="font-mono tabular-nums text-[#9C9A93]">{tier.duration}</span>
+        {/* 5 Collection Tiers: Swipeable Snap Row on Mobile, Balanced 3+2 Grid on Desktop */}
+        <div className="mt-8 sm:mt-10 flex flex-nowrap overflow-x-auto snap-x snap-mandatory no-scrollbar gap-4 -mx-6 px-6 sm:-mx-10 sm:px-10 pb-2 lg:mx-0 lg:px-0 lg:pb-0 lg:overflow-visible lg:grid lg:grid-cols-6 lg:gap-5">
+          {COLLECTIONS.map((tier, index) => {
+            const desktopSpan = index < 3 ? 'lg:col-span-2' : 'lg:col-span-3';
+            const cardTone = tier.featured
+              ? 'bg-[#131318] border-[#D8B26E]/75'
+              : tier.dashed
+                ? 'bg-[#0E0E13] border-dashed border-[#D8B26E]/45'
+                : 'bg-[#101014] border-white/[0.08]';
+
+            return (
+              <div
+                key={tier.id}
+                className={`w-[85vw] max-w-[370px] shrink-0 snap-center lg:w-auto lg:max-w-none lg:shrink ${desktopSpan} rounded-2xl p-6 sm:p-7 flex flex-col justify-between border transition-colors ${cardTone}`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span
+                      className={
+                        tier.featured || tier.dashed
+                          ? 'text-[#D8B26E] font-medium'
+                          : 'text-[#9C9A93]'
+                      }
+                    >
+                      {tier.kicker}
+                    </span>
+                    <span className="font-mono tabular-nums text-[#8E8C85] whitespace-nowrap">
+                      {tier.duration}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-3 font-serif text-2xl sm:text-[28px] leading-tight text-[#F5F4F0]">
+                    {tier.name}
+                  </h3>
+                  <p className="mt-1.5 text-xs text-[#D8B26E]/90">{tier.subtitle}</p>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#B8B5AD]">{tier.idealFor}</p>
+
+                  {/* Primary Events / Coverage List */}
+                  <div className="mt-5 pt-5 border-t border-white/[0.08]">
+                    {tier.outputs && (
+                      <p className="text-[11px] font-medium tracking-wide text-[#9C9A93] mb-2.5">
+                        Events Covered
+                      </p>
+                    )}
+                    <ul className="space-y-2.5">
+                      {tier.includes.map((line) => (
+                        <li
+                          key={line}
+                          className="flex items-start gap-2.5 text-sm text-[#E5E3DC] leading-snug"
+                        >
+                          <Check
+                            className="w-4 h-4 text-[#D8B26E] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Structured Outputs (Double Side Package) */}
+                  {tier.outputs && tier.outputs.length > 0 && (
+                    <div className="mt-4 pt-4 border-t border-white/[0.07]">
+                      <p className="text-[11px] font-medium tracking-wide text-[#9C9A93] mb-2">
+                        Outputs
+                      </p>
+                      <ul className="space-y-1.5">
+                        {tier.outputs.map((output) => (
+                          <li key={output} className="text-xs leading-relaxed text-[#C8C5BD]">
+                            {output}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Complements from Deer Stories (Double Side Package) */}
+                  {tier.complements && tier.complements.length > 0 && (
+                    <div className="mt-4 pt-4 border-t border-white/[0.07]">
+                      <p className="text-[11px] font-medium tracking-wide text-[#D8B26E] mb-1.5">
+                        Complements from Deer Stories
+                      </p>
+                      <p className="text-xs leading-relaxed text-[#B8B5AD]">
+                        {tier.complements.join(' · ')}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
-                <h3 className="mt-3 font-serif text-3xl text-[#F5F4F0]">{tier.name}</h3>
-                <p className="mt-1.5 text-xs text-[#D8B26E]">{tier.subtitle}</p>
-                <p className="mt-3 text-sm leading-relaxed text-[#B8B5AD]">{tier.idealFor}</p>
-
-                <ul className="mt-6 pt-6 border-t border-white/[0.08] space-y-3">
-                  {tier.includes.map((line) => (
-                    <li
-                      key={line}
-                      className="flex items-start gap-2.5 text-sm text-[#E5E3DC] leading-snug"
-                    >
-                      <Check
-                        className="w-4 h-4 text-[#D8B26E] shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
+                <button
+                  type="button"
+                  onClick={() => onSelectCollection(tier)}
+                  className={`mt-7 w-full min-h-[44px] px-5 py-2.5 text-sm font-semibold rounded-lg transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E] ${
+                    tier.featured
+                      ? 'bg-[#D8B26E] text-[#070709] hover:bg-[#E4C284]'
+                      : tier.dashed
+                        ? 'bg-[#D8B26E]/12 text-[#D8B26E] hover:bg-[#D8B26E] hover:text-[#070709] border border-[#D8B26E]/45'
+                        : 'bg-white/[0.06] text-[#F5F4F0] hover:bg-white/[0.12] border border-white/10'
+                  }`}
+                >
+                  {tier.ctaLabel}
+                </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => onSelectCollection(tier)}
-                className={`mt-8 w-full min-h-[44px] px-5 py-2.5 text-sm font-semibold rounded-lg transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E] ${
-                  tier.featured
-                    ? 'bg-[#D8B26E] text-[#070709] hover:bg-[#E4C284]'
-                    : 'bg-white/[0.06] text-[#F5F4F0] hover:bg-white/[0.12] border border-white/10'
-                }`}
-              >
-                Request {tier.name}
-              </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Interactive Booking & Direct Studio Desk */}
@@ -319,12 +372,9 @@ export function CollectionsAndBooking({
                       onChange={(e) => setCollection(e.target.value)}
                       className="w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-[#070709] border border-white/[0.12] text-sm text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
                     >
-                      <option value="Custom Quote" className="bg-[#0D0D11]">
-                        Help Me Choose / Custom Quote
-                      </option>
                       {COLLECTIONS.map((tier) => (
                         <option key={tier.id} value={tier.name} className="bg-[#0D0D11]">
-                          {tier.name} ({tier.duration})
+                          {tier.name}
                         </option>
                       ))}
                     </select>
