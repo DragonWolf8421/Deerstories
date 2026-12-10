@@ -5,15 +5,26 @@ import type { HeroMediaConfig } from '../lib/studioStore';
 import { MediaFrame } from './MediaFrame';
 
 interface HeroSectionProps {
-  heroMedia: HeroMediaConfig;
+  heroMedia: HeroMediaConfig | null;
+  isLoading: boolean;
   startTyping: boolean;
   onReserveDate: () => void;
 }
 
 const HERO_HEADLINE = 'For the dearest stories.';
 
-export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSectionProps) {
+export function HeroSection({
+  heroMedia,
+  isLoading,
+  startTyping,
+  onReserveDate,
+}: HeroSectionProps) {
   const [typedCount, setTypedCount] = useState(0);
+  const [heroImageReady, setHeroImageReady] = useState(false);
+
+  useEffect(() => {
+    setHeroImageReady(false);
+  }, [heroMedia?.image]);
 
   useEffect(() => {
     const prefersReduced =
@@ -57,30 +68,45 @@ export function HeroSection({ heroMedia, startTyping, onReserveDate }: HeroSecti
   return (
     <section id="top" className="relative w-full">
       {/* Full-Bleed Cinematic Photography Stage (75vh mobile so CTA stays above the fold, 90vh desktop) */}
-      <div className="relative w-full h-[75vh] min-h-[460px] sm:h-[90vh] sm:min-h-[540px] max-h-[980px] overflow-hidden bg-[#070709] flex flex-col justify-between">
-        {/* Moving Ken Burns Photograph: Tighter Mobile Crop (max-md:) & Full Face-Safe Desktop Crop (md:) */}
-        <div className="absolute inset-0 max-md:scale-[1.15] max-md:origin-[50%_62%] md:scale-100 md:origin-center">
-          <MediaFrame
-            src={heroMedia.image}
-            alt={heroMedia.imageAlt}
-            fallbackTitle="Kerala Heritage Wedding"
-            loading="eager"
-            objectPosition={
-              heroMedia.objectPosition &&
-              ![
-                'center 25%',
-                'center 20%',
-                'center 65%',
-                '50% 62%',
-                '50% 25%',
-              ].includes(heroMedia.objectPosition)
-                ? heroMedia.objectPosition
-                : undefined
-            }
-            className="w-full h-full"
-            imgClassName="animate-hero-ken-burns max-md:object-[50%_62%] md:object-[50%_25%]"
+      <div className="relative w-full h-[75vh] min-h-[460px] sm:h-[90vh] sm:min-h-[540px] max-h-[980px] overflow-hidden bg-neutral-950 flex flex-col justify-between">
+        {/* Clean Dark Skeleton Mask Until Live Hero Media Resolves & Decodes */}
+        {(!heroMedia || isLoading || !heroImageReady) && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-neutral-950 skeleton-shimmer"
           />
-        </div>
+        )}
+
+        {/* Moving Ken Burns Photograph: Never Mounted Before Live Admin Data Resolves */}
+        {heroMedia && !isLoading && (
+          <div
+            className={`absolute inset-0 max-md:scale-[1.15] max-md:origin-[50%_62%] md:scale-100 md:origin-center transition-opacity duration-700 ease-out ${
+              heroImageReady ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <MediaFrame
+              src={heroMedia.image}
+              alt={heroMedia.imageAlt}
+              fallbackTitle="Kerala Heritage Wedding"
+              loading="eager"
+              onLoaded={() => setHeroImageReady(true)}
+              objectPosition={
+                heroMedia.objectPosition &&
+                ![
+                  'center 25%',
+                  'center 20%',
+                  'center 65%',
+                  '50% 62%',
+                  '50% 25%',
+                ].includes(heroMedia.objectPosition)
+                  ? heroMedia.objectPosition
+                  : undefined
+              }
+              className="w-full h-full"
+              imgClassName="animate-hero-ken-burns max-md:object-[50%_62%] md:object-[50%_25%]"
+            />
+          </div>
+        )}
 
         {/* Smooth Multi-Stop Vertical Scrim (Top Vignette for Eyebrow + Seamless Melt into #070709 Below) */}
         <div

@@ -68,25 +68,45 @@ const CONTENT_TABLE = 'studio_content';
 const CONTENT_ROW_ID = 'main';
 const STORAGE_BUCKET = 'studio-media';
 
-export async function fetchRemoteStudioContent(): Promise<StudioContent | null> {
-  if (!supabase) return null;
+export type RemoteStudioFetchResult =
+  | { status: 'ok'; content: StudioContent }
+  | { status: 'empty' }
+  | { status: 'error' }
+  | { status: 'unconfigured' };
 
-  const { data, error } = await supabase
-    .from(CONTENT_TABLE)
-    .select('hero, services, gallery, updated_at')
-    .eq('id', CONTENT_ROW_ID)
-    .maybeSingle();
+export async function fetchRemoteStudioContent(): Promise<RemoteStudioFetchResult> {
+  if (!supabase) return { status: 'unconfigured' };
 
-  if (error || !data) {
-    return null;
+  try {
+    const { data, error } = await supabase
+      .from(CONTENT_TABLE)
+      .select('hero, services, gallery, updated_at')
+      .eq('id', CONTENT_ROW_ID)
+      .maybeSingle();
+
+    if (error) {
+      return { status: 'error' };
+    }
+
+    if (!data) {
+      return { status: 'empty' };
+    }
+
+    const normalized = normalizeStudioContent({
+      hero: data.hero,
+      services: data.services,
+      gallery: data.gallery,
+      updatedAt: data.updated_at,
+    });
+
+    if (!normalized) {
+      return { status: 'empty' };
+    }
+
+    return { status: 'ok', content: normalized };
+  } catch {
+    return { status: 'error' };
   }
-
-  return normalizeStudioContent({
-    hero: data.hero,
-    services: data.services,
-    gallery: data.gallery,
-    updatedAt: data.updated_at,
-  });
 }
 
 export async function saveRemoteStudioContent(content: StudioContent): Promise<StudioContent> {

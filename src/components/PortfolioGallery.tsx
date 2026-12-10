@@ -4,7 +4,8 @@ import type { GalleryItem, ServiceCategoryId } from '../data/studioData';
 import { MediaFrame } from './MediaFrame';
 
 interface PortfolioGalleryProps {
-  items: GalleryItem[];
+  items: GalleryItem[] | null;
+  isLoading: boolean;
   onInquireStyle: (category: ServiceCategoryId) => void;
 }
 
@@ -20,12 +21,24 @@ const FILTER_TABS: { id: FilterOption; label: string }[] = [
   { id: 'editorial', label: 'Editorial' },
 ];
 
-export function PortfolioGallery({ items, onInquireStyle }: PortfolioGalleryProps) {
+const SKELETON_TILE_CLASSES = [
+  'sm:col-span-1 lg:col-span-7 aspect-[4/3] lg:aspect-auto lg:h-[64vh] lg:min-h-[460px] lg:max-h-[720px]',
+  'sm:col-span-1 lg:col-span-5 aspect-[4/3] lg:aspect-auto lg:h-[64vh] lg:min-h-[460px] lg:max-h-[720px]',
+  'sm:col-span-1 lg:col-span-4 aspect-[4/3] lg:aspect-auto lg:h-[54vh] lg:min-h-[400px] lg:max-h-[620px]',
+  'sm:col-span-1 lg:col-span-5 aspect-[4/3] lg:aspect-auto lg:h-[54vh] lg:min-h-[400px] lg:max-h-[620px]',
+  'sm:col-span-1 lg:col-span-3 aspect-[4/3] lg:aspect-auto lg:h-[54vh] lg:min-h-[400px] lg:max-h-[620px]',
+  'sm:col-span-1 lg:col-span-12 aspect-[4/3] lg:aspect-auto lg:h-[70vh] lg:min-h-[480px] lg:max-h-[760px]',
+];
+
+export function PortfolioGallery({ items, isLoading, onInquireStyle }: PortfolioGalleryProps) {
   const [activeFilter, setActiveFilter] = useState<FilterOption>('all');
   const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
 
+  const safeItems = items ?? [];
   const visibleItems =
-    activeFilter === 'all' ? items : items.filter((item) => item.category === activeFilter);
+    activeFilter === 'all'
+      ? safeItems
+      : safeItems.filter((item) => item.category === activeFilter);
 
   const currentIndex = lightboxItem
     ? visibleItems.findIndex((item) => item.id === lightboxItem.id)
@@ -102,6 +115,20 @@ export function PortfolioGallery({ items, onInquireStyle }: PortfolioGalleryProp
 
       {/* Edge-to-Edge Asymmetric Photography Grid (Hover-Only Titles) */}
       <div className="w-full px-1.5 sm:px-2">
+        {isLoading || !items ? (
+          <div
+            aria-busy="true"
+            aria-label="Loading portfolio gallery"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-1.5 sm:gap-2"
+          >
+            {SKELETON_TILE_CLASSES.map((tileClass, idx) => (
+              <div
+                key={idx}
+                className={`w-full bg-neutral-950 skeleton-shimmer ${tileClass}`}
+              />
+            ))}
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-1.5 sm:gap-2">
           {visibleItems.map((item, index) => {
             const total = visibleItems.length;
@@ -194,6 +221,7 @@ export function PortfolioGallery({ items, onInquireStyle }: PortfolioGalleryProp
             );
           })}
         </div>
+        )}
       </div>
 
       {/* Fullscreen Lightbox Modal */}

@@ -34,6 +34,103 @@ export const DEFAULT_STUDIO_CONTENT: StudioContent = {
   updatedAt: new Date(0).toISOString(),
 };
 
+const STUDIO_CACHE_KEY = 'deer_stories_studio_media_cache_v1';
+
+interface CachedStudioPayload {
+  version: string;
+  content: StudioContent;
+}
+
+export function readCachedStudioContent(): StudioContent | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(STUDIO_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedStudioPayload>;
+    if (!parsed || typeof parsed.version !== 'string' || !parsed.content) {
+      return null;
+    }
+    const normalized = normalizeStudioContent(parsed.content);
+    if (!normalized || normalized.updatedAt === DEFAULT_STUDIO_CONTENT.updatedAt) {
+      return null;
+    }
+    return normalized;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedStudioContent(content: StudioContent): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const payload: CachedStudioPayload = {
+      version: content.updatedAt || new Date().toISOString(),
+      content,
+    };
+    window.localStorage.setItem(STUDIO_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota or private browsing restrictions
+  }
+}
+
+export function preloadImageUrl(url: string, injectHeadPreload = false): Promise<void> {
+  if (typeof window === 'undefined' || !url || !isSafeImageUrl(url)) {
+    return Promise.resolve();
+  }
+
+  if (injectHeadPreload && typeof document !== 'undefined') {
+    const existing = document.head.querySelector<HTMLLinkElement>('link[data-deer-hero-preload]');
+    if (existing) {
+      if (existing.href !== url) {
+        existing.href = url;
+      }
+    } else {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.href = url;
+      link.setAttribute('fetchpriority', 'high');
+      link.setAttribute('data-deer-hero-preload', 'true');
+      document.head.appendChild(link);
+    }
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.referrerPolicy = 'no-referrer';
+
+    let settled = false;
+    const finish = () => {
+      if (!settled) {
+        settled = true;
+        resolve();
+      }
+    };
+
+    const timeoutId = window.setTimeout(finish, 4000);
+
+    img.onload = () => {
+      window.clearTimeout(timeoutId);
+      if (typeof img.decode === 'function') {
+        img.decode().then(finish).catch(finish);
+      } else {
+        finish();
+      }
+    };
+
+    img.onerror = () => {
+      window.clearTimeout(timeoutId);
+      finish();
+    };
+
+    img.src = url;
+    if (img.complete && img.naturalWidth > 0) {
+      window.clearTimeout(timeoutId);
+      finish();
+    }
+  });
+}
+
 export function isSafeImageUrl(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed) return false;

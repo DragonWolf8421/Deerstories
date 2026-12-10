@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Camera } from 'lucide-react';
 
 interface MediaFrameProps {
@@ -9,6 +9,7 @@ interface MediaFrameProps {
   imgClassName?: string;
   objectPosition?: string;
   loading?: 'eager' | 'lazy';
+  onLoaded?: () => void;
 }
 
 export function MediaFrame({
@@ -19,10 +20,26 @@ export function MediaFrame({
   imgClassName = '',
   objectPosition,
   loading = 'lazy',
+  onLoaded,
 }: MediaFrameProps) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const onLoadedRef = useRef(onLoaded);
+  onLoadedRef.current = onLoaded;
   const [hasError, setHasError] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  if (hasError) {
+  useEffect(() => {
+    setHasError(false);
+    const imgEl = imgRef.current;
+    if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+      setIsLoaded(true);
+      onLoadedRef.current?.();
+    } else {
+      setIsLoaded(false);
+    }
+  }, [src]);
+
+  if (hasError || !src) {
     return (
       <div
         className={`relative flex flex-col items-center justify-center bg-gradient-to-br from-[#16161B] via-[#101014] to-[#0A0A0D] text-center p-6 ${className}`}
@@ -37,15 +54,31 @@ export function MediaFrame({
   }
 
   return (
-    <div className={`relative overflow-hidden bg-[#111115] ${className}`}>
+    <div className={`relative overflow-hidden bg-[#0A0A0D] ${className}`}>
+      {!isLoaded && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 skeleton-shimmer"
+        />
+      )}
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
         loading={loading}
         referrerPolicy="no-referrer"
-        onError={() => setHasError(true)}
+        onLoad={() => {
+          setIsLoaded(true);
+          onLoadedRef.current?.();
+        }}
+        onError={() => {
+          setHasError(true);
+          onLoadedRef.current?.();
+        }}
         style={objectPosition ? { objectPosition } : undefined}
-        className={`w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${imgClassName}`}
+        className={`w-full h-full object-cover transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          isLoaded ? 'opacity-100' : 'opacity-0'
+        } ${imgClassName}`}
       />
     </div>
   );
