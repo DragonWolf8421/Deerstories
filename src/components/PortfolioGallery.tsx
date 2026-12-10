@@ -244,31 +244,31 @@ export function PortfolioGallery({ items, isLoading, onInquireStyle }: Portfolio
             role="dialog"
             aria-modal="true"
             aria-label={lightboxItem.title}
-            className="fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+            className="fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex items-center justify-center p-2 sm:p-6 lg:p-8"
             onClick={() => setLightboxItemId(null)}
           >
             <div
-              className="relative w-full max-w-6xl bg-[#0D0D11] border border-white/15 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 max-h-[92vh]"
+              className="relative w-full max-w-6xl bg-[#0D0D11] border border-white/15 rounded-2xl max-h-[calc(100dvh-1rem)] sm:max-h-[92dvh] overflow-y-auto overscroll-contain lg:overflow-hidden flex flex-col lg:grid lg:grid-cols-12"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* High-Contrast Close Button */}
+              {/* High-Contrast Close Button (Always Reachable While Scrolling on Mobile, Corner-Pinned on Desktop) */}
               <button
                 type="button"
                 onClick={() => setLightboxItemId(null)}
                 aria-label="Close lightbox"
-                className="absolute top-4 right-4 z-20 w-11 h-11 rounded-full bg-black/75 border border-white/20 text-[#F5F4F0] hover:bg-[#D8B26E] hover:text-[#070709] hover:border-[#D8B26E] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F4F0]"
+                className="fixed top-4 right-4 lg:absolute lg:top-4 lg:right-4 z-30 w-11 h-11 rounded-full bg-black/75 border border-white/20 text-[#F5F4F0] hover:bg-[#D8B26E] hover:text-[#070709] hover:border-[#D8B26E] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F4F0]"
               >
                 <X className="w-5 h-5" />
               </button>
 
               {/* Left High-Resolution Media Frame */}
-              <div className="lg:col-span-8 relative bg-[#070709] flex items-center justify-center min-h-[280px] sm:min-h-[420px] lg:min-h-[600px]">
+              <div className="shrink-0 lg:col-span-8 relative bg-[#070709] flex items-center justify-center min-h-[240px] sm:min-h-[380px] lg:min-h-[600px]">
                 <img
                   src={lightboxItem.image}
                   alt={lightboxItem.imageAlt}
                   referrerPolicy="no-referrer"
                   style={{ objectPosition: lightboxItem.objectPosition || 'center center' }}
-                  className="w-full h-full max-h-[65vh] lg:max-h-[88vh] object-contain"
+                  className="w-full h-full max-h-[54dvh] sm:max-h-[62dvh] lg:max-h-[88dvh] object-contain"
                 />
 
                 {visibleItems.length > 1 && (
@@ -294,7 +294,7 @@ export function PortfolioGallery({ items, isLoading, onInquireStyle }: Portfolio
               </div>
 
               {/* Right Editorial Credits & Optional Camera EXIF Metadata */}
-              <div className="lg:col-span-4 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto border-t lg:border-t-0 lg:border-l border-white/[0.08]">
+              <div className="shrink-0 lg:col-span-4 px-5 pt-5 pb-8 sm:p-8 sm:pb-8 flex flex-col justify-between lg:overflow-y-auto lg:max-h-[92dvh] border-t lg:border-t-0 lg:border-l border-white/[0.08]">
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[#9C9A93]">
                     <span className="text-[#D8B26E] font-medium">{lightboxItem.categoryLabel}</span>
