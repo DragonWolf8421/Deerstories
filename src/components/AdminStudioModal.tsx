@@ -4,10 +4,10 @@ import {
   ArrowUp,
   Check,
   Copy,
-  ImagePlus,
   KeyRound,
   Lock,
   LogOut,
+  Pencil,
   Plus,
   RotateCcw,
   ShieldCheck,
@@ -16,6 +16,14 @@ import {
   X,
 } from 'lucide-react';
 import type { GalleryItem, ServiceCategoryId } from '../data/studioData';
+import {
+  buildExifFromDraft,
+  createEmptyGalleryDraft,
+  GALLERY_CATEGORY_OPTIONS,
+  GalleryItemEditorFields,
+  galleryItemToDraft,
+  type GalleryItemDraft,
+} from './GalleryItemEditorFields';
 import {
   DEFAULT_STUDIO_CONTENT,
   isSafeImageUrl,
@@ -45,20 +53,13 @@ type AuthGateState =
 
 type AdminTab = 'gallery' | 'services' | 'hero' | 'security';
 
-const CATEGORY_OPTIONS: { id: ServiceCategoryId; label: string }[] = [
-  { id: 'weddings', label: 'Weddings' },
-  { id: 'betrothal', label: 'Betrothal' },
-  { id: 'wedding-eve', label: 'Wedding Eve' },
-  { id: 'baby-showers', label: 'Baby Showers' },
-  { id: 'baby-shoots', label: 'Baby Shoots' },
-  { id: 'editorial', label: 'Editorial' },
-];
-
 const FOCAL_OPTIONS = [
-  { label: 'Top Focus', value: 'center 18%' },
-  { label: 'Upper Center', value: 'center 30%' },
-  { label: 'Center', value: 'center center' },
-  { label: 'Lower Focus', value: 'center 75%' },
+  { label: 'Top Focus', value: 'center top' },
+  { label: 'Upper Center', value: 'center 25%' },
+  { label: 'Center Focus', value: 'center center' },
+  { label: 'Bottom Focus', value: 'center bottom' },
+  { label: 'Left Focus', value: 'left center' },
+  { label: 'Right Focus', value: 'right center' },
 ];
 
 // Auto sign-out after 3.5 minutes of inactivity
@@ -94,14 +95,12 @@ export function AdminStudioModal({
   const [errorMessage, setErrorMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
-  // Gallery add form
-  const [newTitle, setNewTitle] = useState('');
-  const [newCategory, setNewCategory] = useState<ServiceCategoryId>('weddings');
-  const [newLocation, setNewLocation] = useState('Kochi, Kerala');
-  const [newYear, setNewYear] = useState(String(new Date().getFullYear()));
-  const [newStory, setNewStory] = useState('');
-  const [newImageUrl, setNewImageUrl] = useState('');
-  const [newObjectPos, setNewObjectPos] = useState('center 25%');
+  // Gallery add form & inline editor
+  const [newGalleryDraft, setNewGalleryDraft] = useState<GalleryItemDraft>(
+    () => createEmptyGalleryDraft()
+  );
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editGalleryDraft, setEditGalleryDraft] = useState<GalleryItemDraft | null>(null);
 
   // Services draft editor
   const [selectedServiceId, setSelectedServiceId] = useState<ServiceCategoryId>('weddings');
@@ -411,8 +410,8 @@ export function AdminStudioModal({
     setErrorMessage('');
     try {
       const publicUrl = await uploadStudioImage(file, 'gallery');
-      setNewImageUrl(publicUrl);
-      flashStatus('Uploaded to cloud storage. Add a title and click Add Photo to publish.');
+      setNewGalleryDraft((prev) => ({ ...prev, image: publicUrl }));
+      flashStatus('Uploaded to cloud storage. Add a title and click Publish Photo.');
     } catch (err) {
       flashError(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
@@ -423,50 +422,122 @@ export function AdminStudioModal({
 
   const handleAddGalleryItem = async (e: FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) {
+    if (!newGalleryDraft.title.trim()) {
       flashError('Please enter a story title.');
       return;
     }
-    if (!isSafeImageUrl(newImageUrl)) {
+    if (!isSafeImageUrl(newGalleryDraft.image)) {
       flashError('Please upload a photograph or paste a valid https:// image link.');
       return;
     }
 
     const catLabel =
-      CATEGORY_OPTIONS.find((c) => c.id === newCategory)?.label ?? 'Weddings';
+      GALLERY_CATEGORY_OPTIONS.find((c) => c.id === newGalleryDraft.category)?.label ?? 'Weddings';
 
     const newItem: GalleryItem = {
       id: `story-${Date.now()}`,
-      title: newTitle.trim().slice(0, 120),
-      category: newCategory,
+      title: newGalleryDraft.title.trim().slice(0, 140),
+      category: newGalleryDraft.category,
       categoryLabel: catLabel,
-      location: (newLocation.trim() || 'Kerala').slice(0, 80),
-      year: (newYear.trim() || String(new Date().getFullYear())).slice(0, 10),
-      storyLead: (
-        newStory.trim() ||
-        'Captured by Deer Stories across Kerala with candid, traditional, and cinematic craft.'
-      ).slice(0, 320),
-      image: newImageUrl.trim(),
-      imageAlt: `${newTitle.trim()} — ${catLabel} by Deer Stories`,
-      objectPosition: newObjectPos,
+      location: newGalleryDraft.location.trim().slice(0, 80),
+      year: (newGalleryDraft.year.trim() || String(new Date().getFullYear())).slice(0, 10),
+      storyLead: newGalleryDraft.storyLead.trim().slice(0, 480),
+      image: newGalleryDraft.image.trim(),
+      imageAlt: `${newGalleryDraft.title.trim()} — ${catLabel} by Deer Stories`,
+      objectPosition: newGalleryDraft.objectPosition || 'center top',
       spanClass: 'lg:col-span-6',
       aspectClass: 'aspect-[4/3]',
-      exif: {
-        camera: 'Sony A1',
-        lens: '35mm f/1.4 GM',
-        aperture: 'f/1.8',
-        shutter: '1/400s',
-        iso: 'ISO 250',
-      },
+      exif: buildExifFromDraft(newGalleryDraft),
     };
 
     await commitContent(
       { ...content, gallery: [newItem, ...content.gallery] },
       'Published live to all devices.'
     );
-    setNewTitle('');
-    setNewStory('');
-    setNewImageUrl('');
+    setNewGalleryDraft(createEmptyGalleryDraft());
+  };
+
+  const handleStartEditGalleryItem = (item: GalleryItem) => {
+    if (editingItemId === item.id) {
+      setEditingItemId(null);
+      setEditGalleryDraft(null);
+      return;
+    }
+    setErrorMessage('');
+    setEditingItemId(item.id);
+    setEditGalleryDraft(galleryItemToDraft(item));
+  };
+
+  const handleCancelEditGalleryItem = () => {
+    setEditingItemId(null);
+    setEditGalleryDraft(null);
+  };
+
+  const handleEditGalleryUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsSaving(true);
+    setErrorMessage('');
+    try {
+      const publicUrl = await uploadStudioImage(file, 'gallery');
+      setEditGalleryDraft((prev) => (prev ? { ...prev, image: publicUrl } : prev));
+      flashStatus('Replacement photo uploaded. Click Save Changes to publish.');
+    } catch (err) {
+      flashError(err instanceof Error ? err.message : 'Upload failed.');
+    } finally {
+      setIsSaving(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSaveEditGalleryItem = async (itemId: string) => {
+    if (!editGalleryDraft) return;
+    if (!editGalleryDraft.title.trim()) {
+      flashError('Please enter a story title before saving.');
+      return;
+    }
+    if (!isSafeImageUrl(editGalleryDraft.image)) {
+      flashError('Please upload a photograph or enter a valid https:// image link.');
+      return;
+    }
+
+    const catLabel =
+      GALLERY_CATEGORY_OPTIONS.find((c) => c.id === editGalleryDraft.category)?.label ?? 'Weddings';
+
+    const nextGallery = content.gallery.map((item) =>
+      item.id === itemId
+        ? {
+            ...item,
+            title: editGalleryDraft.title.trim().slice(0, 140),
+            category: editGalleryDraft.category,
+            categoryLabel: catLabel,
+            location: editGalleryDraft.location.trim().slice(0, 80),
+            year: editGalleryDraft.year.trim().slice(0, 10),
+            storyLead: editGalleryDraft.storyLead.trim().slice(0, 480),
+            image: editGalleryDraft.image.trim(),
+            imageAlt: `${editGalleryDraft.title.trim()} — ${catLabel} by Deer Stories`,
+            objectPosition: editGalleryDraft.objectPosition || 'center top',
+            exif: buildExifFromDraft(editGalleryDraft),
+          }
+        : item
+    );
+
+    setIsSaving(true);
+    setErrorMessage('');
+    try {
+      await onSaveContent({ ...content, gallery: nextGallery });
+      setEditingItemId(null);
+      setEditGalleryDraft(null);
+      flashStatus('Photo details saved and synced live.');
+    } catch (err) {
+      flashError(
+        err instanceof Error
+          ? err.message
+          : 'Could not save changes. Please check your connection and session.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleReplaceGalleryPhoto = async (itemId: string, e: ChangeEvent<HTMLInputElement>) => {
@@ -480,6 +551,9 @@ export function AdminStudioModal({
         item.id === itemId ? { ...item, image: publicUrl } : item
       );
       await onSaveContent({ ...content, gallery: nextGallery });
+      if (editingItemId === itemId) {
+        setEditGalleryDraft((prev) => (prev ? { ...prev, image: publicUrl } : prev));
+      }
       flashStatus('Photo replaced and synced live.');
     } catch (err) {
       flashError(err instanceof Error ? err.message : 'Could not replace photo.');
@@ -502,6 +576,10 @@ export function AdminStudioModal({
     if (content.gallery.length <= 1) {
       flashError('Keep at least one photograph in the gallery.');
       return;
+    }
+    if (editingItemId === itemId) {
+      setEditingItemId(null);
+      setEditGalleryDraft(null);
     }
     const next = content.gallery.filter((item) => item.id !== itemId);
     await commitContent({ ...content, gallery: next }, 'Photo removed across all devices.');
@@ -879,139 +957,28 @@ export function AdminStudioModal({
                     <div>
                       <h3 className="font-serif text-2xl text-[#F5F4F0]">Add New Photograph</h3>
                       <p className="text-xs text-[#9C9A93] mt-0.5">
-                        Upload photos from your device and publish immediately across all devices.
+                        Upload photos from your device, set crop alignment and optional details, and
+                        publish immediately across all devices.
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-                      <div className="md:col-span-4 space-y-3">
-                        <label className="group flex flex-col items-center justify-center aspect-[4/3] rounded-xl border border-dashed border-white/20 hover:border-[#D8B26E] bg-[#070709] overflow-hidden cursor-pointer transition-colors relative">
-                          {newImageUrl ? (
-                            <img
-                              src={newImageUrl}
-                              alt="Uploaded preview"
-                              className="w-full h-full object-cover"
-                              style={{ objectPosition: newObjectPos }}
-                            />
-                          ) : (
-                            <div className="p-4 text-center">
-                              <ImagePlus className="w-6 h-6 text-[#D8B26E] mx-auto mb-2" />
-                              <p className="text-xs font-medium text-[#E5E3DC]">
-                                {isSaving ? 'Uploading...' : 'Tap to Upload Photo'}
-                              </p>
-                              <p className="text-[11px] text-[#76746E] mt-1">
-                                JPG, PNG, WebP · Cloud Hosted
-                              </p>
-                            </div>
-                          )}
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            onChange={handleNewGalleryUpload}
-                            disabled={isSaving}
-                            className="sr-only"
-                          />
-                        </label>
+                    <GalleryItemEditorFields
+                      mode="add"
+                      draft={newGalleryDraft}
+                      isBusy={isSaving}
+                      onChange={setNewGalleryDraft}
+                      onUploadFile={handleNewGalleryUpload}
+                    />
 
-                        <input
-                          type="url"
-                          value={newImageUrl}
-                          onChange={(e) => setNewImageUrl(e.target.value)}
-                          placeholder="Or paste https:// image URL"
-                          className="w-full min-h-[40px] px-3 py-2 text-xs rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] placeholder:text-[#66645F] focus:outline-none focus:border-[#D8B26E]"
-                        />
-                      </div>
-
-                      <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="sm:col-span-2">
-                          <label className="block text-xs text-[#C7C4BC] mb-1.5">
-                            Story Title *
-                          </label>
-                          <input
-                            type="text"
-                            value={newTitle}
-                            onChange={(e) => setNewTitle(e.target.value)}
-                            placeholder="e.g. Meera & Rahul — Backwater Betrothal"
-                            className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] placeholder:text-[#66645F] focus:outline-none focus:border-[#D8B26E]"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs text-[#C7C4BC] mb-1.5">Category</label>
-                          <select
-                            value={newCategory}
-                            onChange={(e) => setNewCategory(e.target.value as ServiceCategoryId)}
-                            className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
-                          >
-                            {CATEGORY_OPTIONS.map((opt) => (
-                              <option key={opt.id} value={opt.id} className="bg-[#0D0D11]">
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs text-[#C7C4BC] mb-1.5">
-                            Location &amp; Year
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={newLocation}
-                              onChange={(e) => setNewLocation(e.target.value)}
-                              className="flex-1 min-h-[42px] px-3 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
-                            />
-                            <input
-                              type="text"
-                              value={newYear}
-                              onChange={(e) => setNewYear(e.target.value)}
-                              className="w-20 min-h-[42px] px-2.5 py-2 text-sm font-mono text-center rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs text-[#C7C4BC] mb-1.5">
-                            Crop Focus
-                          </label>
-                          <select
-                            value={newObjectPos}
-                            onChange={(e) => setNewObjectPos(e.target.value)}
-                            className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] focus:outline-none focus:border-[#D8B26E]"
-                          >
-                            {FOCAL_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value} className="bg-[#0D0D11]">
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs text-[#C7C4BC] mb-1.5">
-                            Short Caption
-                          </label>
-                          <input
-                            type="text"
-                            value={newStory}
-                            onChange={(e) => setNewStory(e.target.value)}
-                            placeholder="Captured at golden hour..."
-                            className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg bg-[#070709] border border-white/12 text-[#F5F4F0] placeholder:text-[#66645F] focus:outline-none focus:border-[#D8B26E]"
-                          />
-                        </div>
-
-                        <div className="sm:col-span-2 pt-1">
-                          <button
-                            type="submit"
-                            disabled={isSaving}
-                            className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
-                          >
-                            <Plus className="w-4 h-4" />
-                            <span>Publish Photo to Live Gallery</span>
-                          </button>
-                        </div>
-                      </div>
+                    <div className="pt-2 border-t border-white/[0.07] flex items-center justify-end">
+                      <button
+                        type="submit"
+                        disabled={isSaving}
+                        className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Publish Photo to Live Gallery</span>
+                      </button>
                     </div>
                   </form>
 
@@ -1020,72 +987,144 @@ export function AdminStudioModal({
                       Live Gallery ({content.gallery.length})
                     </h3>
                     <div className="divide-y divide-white/[0.08] border border-white/[0.08] rounded-xl overflow-hidden bg-[#101015]">
-                      {content.gallery.map((item, idx) => (
-                        <div
-                          key={item.id}
-                          className="p-4 flex flex-col sm:flex-row sm:items-center gap-4"
-                        >
-                          <img
-                            src={item.image}
-                            alt={item.imageAlt}
-                            className="w-full sm:w-28 h-20 object-cover rounded-lg border border-white/10 shrink-0"
-                            style={{ objectPosition: item.objectPosition ?? 'center center' }}
-                          />
+                      {content.gallery.map((item, idx) => {
+                        const isEditing = editingItemId === item.id && editGalleryDraft !== null;
 
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs text-[#D8B26E]">
-                              {item.categoryLabel} · {item.location} · {item.year}
-                            </p>
-                            <p className="mt-1 font-serif text-lg text-[#F5F4F0] truncate">
-                              {item.title}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <label className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium text-[#E5E3DC] bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-lg cursor-pointer transition-colors">
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>Replace</span>
-                              <input
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                disabled={isSaving}
-                                onChange={(e) => handleReplaceGalleryPhoto(item.id, e)}
-                                className="sr-only"
+                        return (
+                          <div key={item.id} className="transition-colors">
+                            <div className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+                              <img
+                                src={item.image}
+                                alt={item.imageAlt}
+                                referrerPolicy="no-referrer"
+                                className="w-full sm:w-28 h-20 object-cover rounded-lg border border-white/10 shrink-0"
+                                style={{ objectPosition: item.objectPosition || 'center top' }}
                               />
-                            </label>
 
-                            <button
-                              type="button"
-                              onClick={() => handleMoveGalleryItem(idx, -1)}
-                              disabled={idx === 0 || isSaving}
-                              aria-label="Move photo up"
-                              className="w-9 h-9 rounded-lg border border-white/10 text-[#C7C4BC] hover:text-[#F5F4F0] hover:bg-white/5 disabled:opacity-30 flex items-center justify-center cursor-pointer"
-                            >
-                              <ArrowUp className="w-4 h-4" />
-                            </button>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs text-[#D8B26E]">
+                                  {item.categoryLabel}
+                                  {item.location?.trim() ? ` · ${item.location}` : ''}
+                                  {item.year?.trim() ? ` · ${item.year}` : ''}
+                                </p>
+                                <p className="mt-1 font-serif text-lg text-[#F5F4F0] truncate">
+                                  {item.title}
+                                </p>
+                                {item.storyLead?.trim() && (
+                                  <p className="mt-0.5 text-xs text-[#9C9A93] truncate">
+                                    {item.storyLead}
+                                  </p>
+                                )}
+                              </div>
 
-                            <button
-                              type="button"
-                              onClick={() => handleMoveGalleryItem(idx, 1)}
-                              disabled={idx === content.gallery.length - 1 || isSaving}
-                              aria-label="Move photo down"
-                              className="w-9 h-9 rounded-lg border border-white/10 text-[#C7C4BC] hover:text-[#F5F4F0] hover:bg-white/5 disabled:opacity-30 flex items-center justify-center cursor-pointer"
-                            >
-                              <ArrowDown className="w-4 h-4" />
-                            </button>
+                              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditGalleryItem(item)}
+                                  disabled={isSaving}
+                                  aria-expanded={isEditing}
+                                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                                    isEditing
+                                      ? 'bg-[#D8B26E] text-[#070709] border-[#D8B26E]'
+                                      : 'text-[#E5E3DC] bg-white/[0.06] hover:bg-white/[0.12] border-white/10'
+                                  }`}
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                  <span>{isEditing ? 'Editing' : 'Edit'}</span>
+                                </button>
 
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteGalleryItem(item.id)}
-                              disabled={isSaving}
-                              aria-label="Delete photograph"
-                              className="w-9 h-9 rounded-lg border border-white/10 text-[#E6A0A0] hover:bg-[#3A1919] flex items-center justify-center cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                                <label className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium text-[#E5E3DC] bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-lg cursor-pointer transition-colors">
+                                  <Upload className="w-3.5 h-3.5" />
+                                  <span>Replace</span>
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    disabled={isSaving}
+                                    onChange={(e) => handleReplaceGalleryPhoto(item.id, e)}
+                                    className="sr-only"
+                                  />
+                                </label>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleMoveGalleryItem(idx, -1)}
+                                  disabled={idx === 0 || isSaving}
+                                  aria-label="Move photo up"
+                                  className="w-9 h-9 rounded-lg border border-white/10 text-[#C7C4BC] hover:text-[#F5F4F0] hover:bg-white/5 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                                >
+                                  <ArrowUp className="w-4 h-4" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleMoveGalleryItem(idx, 1)}
+                                  disabled={idx === content.gallery.length - 1 || isSaving}
+                                  aria-label="Move photo down"
+                                  className="w-9 h-9 rounded-lg border border-white/10 text-[#C7C4BC] hover:text-[#F5F4F0] hover:bg-white/5 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                                >
+                                  <ArrowDown className="w-4 h-4" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteGalleryItem(item.id)}
+                                  disabled={isSaving}
+                                  aria-label="Delete photograph"
+                                  className="w-9 h-9 rounded-lg border border-white/10 text-[#E6A0A0] hover:bg-[#3A1919] flex items-center justify-center cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Inline Pre-Filled Edit Panel */}
+                            {isEditing && editGalleryDraft && (
+                              <div className="px-4 pb-5 pt-4 bg-[#14141B] border-t border-[#D8B26E]/25 space-y-5">
+                                <div className="flex items-center justify-between gap-3">
+                                  <p className="text-xs font-medium text-[#D8B26E]">
+                                    Editing Photograph Details &amp; Framing
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={handleCancelEditGalleryItem}
+                                    className="text-xs text-[#9C9A93] hover:text-[#F5F4F0] transition-colors cursor-pointer"
+                                  >
+                                    Close
+                                  </button>
+                                </div>
+
+                                <GalleryItemEditorFields
+                                  mode="edit"
+                                  draft={editGalleryDraft}
+                                  isBusy={isSaving}
+                                  onChange={setEditGalleryDraft}
+                                  onUploadFile={handleEditGalleryUpload}
+                                />
+
+                                <div className="pt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-end gap-2.5">
+                                  <button
+                                    type="button"
+                                    onClick={handleCancelEditGalleryItem}
+                                    disabled={isSaving}
+                                    className="min-h-[40px] px-4 py-2 text-xs sm:text-sm font-medium text-[#C7C4BC] hover:text-[#F5F4F0] bg-white/[0.04] hover:bg-white/[0.09] border border-white/12 rounded-lg transition-colors cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleSaveEditGalleryItem(item.id)}
+                                    disabled={isSaving}
+                                    className="inline-flex items-center gap-2 min-h-[40px] px-5 py-2 text-xs sm:text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                                  >
+                                    <Check className="w-4 h-4" />
+                                    <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

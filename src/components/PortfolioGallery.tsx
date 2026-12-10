@@ -32,13 +32,19 @@ const SKELETON_TILE_CLASSES = [
 
 export function PortfolioGallery({ items, isLoading, onInquireStyle }: PortfolioGalleryProps) {
   const [activeFilter, setActiveFilter] = useState<FilterOption>('all');
-  const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
+  const [lightboxItemId, setLightboxItemId] = useState<string | null>(null);
 
   const safeItems = items ?? [];
   const visibleItems =
     activeFilter === 'all'
       ? safeItems
       : safeItems.filter((item) => item.category === activeFilter);
+
+  const lightboxItem = lightboxItemId
+    ? visibleItems.find((item) => item.id === lightboxItemId) ??
+      safeItems.find((item) => item.id === lightboxItemId) ??
+      null
+    : null;
 
   const currentIndex = lightboxItem
     ? visibleItems.findIndex((item) => item.id === lightboxItem.id)
@@ -49,13 +55,13 @@ export function PortfolioGallery({ items, isLoading, onInquireStyle }: Portfolio
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setLightboxItem(null);
+        setLightboxItemId(null);
       } else if (event.key === 'ArrowRight' && visibleItems.length > 1) {
         const next = (currentIndex + 1) % visibleItems.length;
-        setLightboxItem(visibleItems[next]);
+        setLightboxItemId(visibleItems[next].id);
       } else if (event.key === 'ArrowLeft' && visibleItems.length > 1) {
         const prev = (currentIndex - 1 + visibleItems.length) % visibleItems.length;
-        setLightboxItem(visibleItems[prev]);
+        setLightboxItemId(visibleItems[prev].id);
       }
     };
 
@@ -71,12 +77,12 @@ export function PortfolioGallery({ items, isLoading, onInquireStyle }: Portfolio
 
   const showNext = () => {
     if (visibleItems.length < 2) return;
-    setLightboxItem(visibleItems[(currentIndex + 1) % visibleItems.length]);
+    setLightboxItemId(visibleItems[(currentIndex + 1) % visibleItems.length].id);
   };
 
   const showPrev = () => {
     if (visibleItems.length < 2) return;
-    setLightboxItem(visibleItems[(currentIndex - 1 + visibleItems.length) % visibleItems.length]);
+    setLightboxItemId(visibleItems[(currentIndex - 1 + visibleItems.length) % visibleItems.length].id);
   };
 
   return (
@@ -180,18 +186,15 @@ export function PortfolioGallery({ items, isLoading, onInquireStyle }: Portfolio
             }
 
             const isPortraitOrCouple = item.category !== 'baby-shoots';
-            const resolvedPosition = isPortraitOrCouple
-              ? item.objectPosition === 'center 15%' || item.objectPosition === 'center 18%'
-                ? item.objectPosition
-                : 'center 20%'
-              : item.objectPosition || 'center 40%';
+            const resolvedPosition =
+              item.objectPosition?.trim() || (isPortraitOrCouple ? 'center 20%' : 'center 40%');
 
             return (
               <button
                 key={item.id}
                 type="button"
                 aria-label={`View ${item.title}`}
-                onClick={() => setLightboxItem(item)}
+                onClick={() => setLightboxItemId(item.id)}
                 className={`group relative block w-full text-left overflow-hidden bg-[#0E0E12] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D8B26E] ${tileClass}`}
               >
                 <MediaFrame
@@ -200,9 +203,7 @@ export function PortfolioGallery({ items, isLoading, onInquireStyle }: Portfolio
                   fallbackTitle={item.title}
                   objectPosition={resolvedPosition}
                   className="w-full h-full"
-                  imgClassName={`${
-                    isPortraitOrCouple ? 'object-top' : ''
-                  } group-hover:scale-[1.03] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]`}
+                  imgClassName="group-hover:scale-[1.03] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 />
 
                 {/* Hover-Only Subtle Title Reveal */}
@@ -225,131 +226,166 @@ export function PortfolioGallery({ items, isLoading, onInquireStyle }: Portfolio
       </div>
 
       {/* Fullscreen Lightbox Modal */}
-      {lightboxItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightboxItem.title}
-          className="fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
-          onClick={() => setLightboxItem(null)}
-        >
+      {lightboxItem && (() => {
+        const exifCamera = lightboxItem.exif?.camera?.trim() || '';
+        const exifOptics = lightboxItem.exif?.lens?.trim() || '';
+        const exifExposure =
+          lightboxItem.exif?.exposure?.trim() ||
+          [lightboxItem.exif?.aperture?.trim(), lightboxItem.exif?.shutter?.trim()]
+            .filter(Boolean)
+            .join(' · ');
+        const exifSensitivity = lightboxItem.exif?.iso?.trim() || '';
+        const hasFrameDetails = Boolean(
+          exifCamera || exifOptics || exifExposure || exifSensitivity
+        );
+
+        return (
           <div
-            className="relative w-full max-w-6xl bg-[#0D0D11] border border-white/15 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 max-h-[92vh]"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={lightboxItem.title}
+            className="fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+            onClick={() => setLightboxItemId(null)}
           >
-            {/* High-Contrast Close Button */}
-            <button
-              type="button"
-              onClick={() => setLightboxItem(null)}
-              aria-label="Close lightbox"
-              className="absolute top-4 right-4 z-20 w-11 h-11 rounded-full bg-black/75 border border-white/20 text-[#F5F4F0] hover:bg-[#D8B26E] hover:text-[#070709] hover:border-[#D8B26E] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F4F0]"
+            <div
+              className="relative w-full max-w-6xl bg-[#0D0D11] border border-white/15 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 max-h-[92vh]"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="w-5 h-5" />
-            </button>
+              {/* High-Contrast Close Button */}
+              <button
+                type="button"
+                onClick={() => setLightboxItemId(null)}
+                aria-label="Close lightbox"
+                className="absolute top-4 right-4 z-20 w-11 h-11 rounded-full bg-black/75 border border-white/20 text-[#F5F4F0] hover:bg-[#D8B26E] hover:text-[#070709] hover:border-[#D8B26E] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F4F0]"
+              >
+                <X className="w-5 h-5" />
+              </button>
 
-            {/* Left High-Resolution Media Frame */}
-            <div className="lg:col-span-8 relative bg-[#070709] flex items-center justify-center min-h-[280px] sm:min-h-[420px] lg:min-h-[600px]">
-              <img
-                src={lightboxItem.image}
-                alt={lightboxItem.imageAlt}
-                referrerPolicy="no-referrer"
-                className="w-full h-full max-h-[65vh] lg:max-h-[88vh] object-contain"
-              />
+              {/* Left High-Resolution Media Frame */}
+              <div className="lg:col-span-8 relative bg-[#070709] flex items-center justify-center min-h-[280px] sm:min-h-[420px] lg:min-h-[600px]">
+                <img
+                  src={lightboxItem.image}
+                  alt={lightboxItem.imageAlt}
+                  referrerPolicy="no-referrer"
+                  style={{ objectPosition: lightboxItem.objectPosition || 'center center' }}
+                  className="w-full h-full max-h-[65vh] lg:max-h-[88vh] object-contain"
+                />
 
-              {visibleItems.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={showPrev}
-                    aria-label="Previous photograph"
-                    className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/70 border border-white/15 text-[#F5F4F0] hover:bg-black/90 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E]"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={showNext}
-                    aria-label="Next photograph"
-                    className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/70 border border-white/15 text-[#F5F4F0] hover:bg-black/90 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E]"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                </>
-              )}
-            </div>
-
-            {/* Right Editorial Credits & Camera EXIF Metadata */}
-            <div className="lg:col-span-4 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto border-t lg:border-t-0 lg:border-l border-white/[0.08]">
-              <div>
-                <div className="flex items-center gap-2 text-xs text-[#9C9A93]">
-                  <span className="text-[#D8B26E] font-medium">{lightboxItem.categoryLabel}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{lightboxItem.location}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono tabular-nums">{lightboxItem.year}</span>
-                </div>
-
-                <h3 className="mt-3 font-serif text-2xl sm:text-3xl text-[#F5F4F0] leading-snug pr-8">
-                  {lightboxItem.title}
-                </h3>
-
-                <p className="mt-4 text-sm leading-[1.7] text-[#B8B5AD]">
-                  {lightboxItem.storyLead}
-                </p>
-
-                {/* EXIF Technical Details */}
-                <div className="mt-7 pt-5 border-t border-white/[0.08]">
-                  <p className="text-xs text-[#9C9A93] mb-3">Frame Details</p>
-                  <dl className="grid grid-cols-2 gap-y-3 gap-x-4 text-xs">
-                    <div>
-                      <dt className="text-[#76746E]">Camera</dt>
-                      <dd className="font-mono tabular-nums text-[#E5E3DC] mt-0.5">
-                        {lightboxItem.exif.camera}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[#76746E]">Optics</dt>
-                      <dd className="font-mono tabular-nums text-[#E5E3DC] mt-0.5">
-                        {lightboxItem.exif.lens}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[#76746E]">Exposure</dt>
-                      <dd className="font-mono tabular-nums text-[#E5E3DC] mt-0.5">
-                        {lightboxItem.exif.aperture} · {lightboxItem.exif.shutter}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[#76746E]">Sensitivity</dt>
-                      <dd className="font-mono tabular-nums text-[#E5E3DC] mt-0.5">
-                        {lightboxItem.exif.iso}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
+                {visibleItems.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={showPrev}
+                      aria-label="Previous photograph"
+                      className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/70 border border-white/15 text-[#F5F4F0] hover:bg-black/90 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E]"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={showNext}
+                      aria-label="Next photograph"
+                      className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/70 border border-white/15 text-[#F5F4F0] hover:bg-black/90 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B26E]"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </>
+                )}
               </div>
 
-              <div className="mt-8 pt-5 border-t border-white/[0.08] flex items-center justify-between gap-4">
-                <span className="font-mono tabular-nums text-xs text-[#9C9A93]">
-                  {String(currentIndex + 1).padStart(2, '0')} /{' '}
-                  {String(visibleItems.length).padStart(2, '0')}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const cat = lightboxItem.category;
-                    setLightboxItem(null);
-                    onInquireStyle(cat);
-                  }}
-                  className="min-h-[42px] px-4 py-2 text-xs sm:text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Book Similar Coverage
-                </button>
+              {/* Right Editorial Credits & Optional Camera EXIF Metadata */}
+              <div className="lg:col-span-4 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto border-t lg:border-t-0 lg:border-l border-white/[0.08]">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#9C9A93]">
+                    <span className="text-[#D8B26E] font-medium">{lightboxItem.categoryLabel}</span>
+                    {lightboxItem.location?.trim() && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{lightboxItem.location}</span>
+                      </>
+                    )}
+                    {lightboxItem.year?.trim() && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums">{lightboxItem.year}</span>
+                      </>
+                    )}
+                  </div>
+
+                  <h3 className="mt-3 font-serif text-2xl sm:text-3xl text-[#F5F4F0] leading-snug pr-8">
+                    {lightboxItem.title}
+                  </h3>
+
+                  {lightboxItem.storyLead?.trim() && (
+                    <p className="mt-4 text-sm leading-[1.7] text-[#B8B5AD]">
+                      {lightboxItem.storyLead}
+                    </p>
+                  )}
+
+                  {/* Optional EXIF Frame Details */}
+                  {hasFrameDetails && (
+                    <div className="mt-7 pt-5 border-t border-white/[0.08]">
+                      <p className="text-xs text-[#9C9A93] mb-3">Frame Details</p>
+                      <dl className="grid grid-cols-2 gap-y-3 gap-x-4 text-xs">
+                        {exifCamera && (
+                          <div>
+                            <dt className="text-[#76746E]">Camera</dt>
+                            <dd className="font-mono tabular-nums text-[#E5E3DC] mt-0.5">
+                              {exifCamera}
+                            </dd>
+                          </div>
+                        )}
+                        {exifOptics && (
+                          <div>
+                            <dt className="text-[#76746E]">Optics</dt>
+                            <dd className="font-mono tabular-nums text-[#E5E3DC] mt-0.5">
+                              {exifOptics}
+                            </dd>
+                          </div>
+                        )}
+                        {exifExposure && (
+                          <div>
+                            <dt className="text-[#76746E]">Exposure</dt>
+                            <dd className="font-mono tabular-nums text-[#E5E3DC] mt-0.5">
+                              {exifExposure}
+                            </dd>
+                          </div>
+                        )}
+                        {exifSensitivity && (
+                          <div>
+                            <dt className="text-[#76746E]">Sensitivity</dt>
+                            <dd className="font-mono tabular-nums text-[#E5E3DC] mt-0.5">
+                              {exifSensitivity}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-8 pt-5 border-t border-white/[0.08] flex items-center justify-between gap-4">
+                  <span className="font-mono tabular-nums text-xs text-[#9C9A93]">
+                    {currentIndex >= 0 ? String(currentIndex + 1).padStart(2, '0') : '01'} /{' '}
+                    {String(Math.max(visibleItems.length, 1)).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cat = lightboxItem.category;
+                      setLightboxItemId(null);
+                      onInquireStyle(cat);
+                    }}
+                    className="min-h-[42px] px-4 py-2 text-xs sm:text-sm font-semibold text-[#070709] bg-[#D8B26E] hover:bg-[#E4C284] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Book Similar Coverage
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </section>
   );
 }

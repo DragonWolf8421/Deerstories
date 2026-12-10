@@ -35,12 +35,13 @@ export interface GalleryItem {
   objectPosition?: string;
   spanClass: string;
   aspectClass: string;
-  exif: {
-    camera: string;
-    lens: string;
-    aperture: string;
-    shutter: string;
-    iso: string;
+  exif?: {
+    camera?: string;
+    lens?: string;
+    exposure?: string;
+    aperture?: string;
+    shutter?: string;
+    iso?: string;
   };
 }
 
