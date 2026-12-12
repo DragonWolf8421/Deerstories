@@ -167,6 +167,9 @@ export function normalizeStudioContent(raw: unknown): StudioContent | null {
   };
 }
 
+export const MAX_PHOTO_UPLOAD_MB = 30;
+export const MAX_PHOTO_UPLOAD_BYTES = MAX_PHOTO_UPLOAD_MB * 1024 * 1024;
+
 export async function compressImageToBlob(
   file: File,
   maxDimension = 1800,
@@ -176,8 +179,8 @@ export async function compressImageToBlob(
   if (!allowedTypes.has(file.type)) {
     throw new Error('Please upload a JPG, PNG, or WebP photograph.');
   }
-  if (file.size > 30 * 1024 * 1024) {
-    throw new Error('Image is larger than 30 MB. Please select a smaller file.');
+  if (file.size > MAX_PHOTO_UPLOAD_BYTES) {
+    throw new Error(`Image is larger than ${MAX_PHOTO_UPLOAD_MB} MB. Please select a smaller file.`);
   }
 
   return new Promise((resolve, reject) => {

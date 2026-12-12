@@ -202,7 +202,7 @@ export function GalleryItemEditorFields({
                 <p className="text-xs font-medium text-[#E5E3DC]">
                   {isBusy ? 'Uploading...' : 'Tap to Upload Photo'}
                 </p>
-                <p className="text-[11px] text-[#76746E] mt-1">JPG, PNG, WebP · Cloud Hosted</p>
+                <p className="text-[11px] text-[#76746E] mt-1">JPG, PNG, WebP · Up to 30 MB</p>
               </div>
             )}
             <input
