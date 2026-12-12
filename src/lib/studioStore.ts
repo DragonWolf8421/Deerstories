@@ -176,8 +176,8 @@ export async function compressImageToBlob(
   if (!allowedTypes.has(file.type)) {
     throw new Error('Please upload a JPG, PNG, or WebP photograph.');
   }
-  if (file.size > 15 * 1024 * 1024) {
-    throw new Error('Image is larger than 15 MB. Please select a smaller file.');
+  if (file.size > 30 * 1024 * 1024) {
+    throw new Error('Image is larger than 30 MB. Please select a smaller file.');
   }
 
   return new Promise((resolve, reject) => {

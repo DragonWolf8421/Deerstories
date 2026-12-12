@@ -79,7 +79,7 @@ values (
   'studio-media',
   'studio-media',
   true,
-  10485760,
+  31457280,
   array['image/jpeg', 'image/png', 'image/webp']
 )
 on conflict (id) do update
